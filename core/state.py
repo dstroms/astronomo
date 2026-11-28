@@ -116,6 +116,7 @@ class MissionState(TypedDict, total=False):
     below_threshold: list[dict]  # valid but too weak to count; shown in the log
     submissions: list[dict]  # one record per upload file or held-back item (core/submission.py)
     results_dir: str  # the one folder a person opens: upload files, findings summary and mission log
+    night: str  # the date the log and the upload files are named for; set when the log is written, kept by a retry
     mission_log: dict  # the LogResult of the automated mission log (writer/markdown_writer.py)
     findings: dict  # the LogResult of the findings summary beside it (core/findings.py)
 

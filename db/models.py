@@ -60,6 +60,8 @@ class Mission(Base):
     worker_host: Mapped[str | None] = mapped_column(String(128), nullable=True)
     #: Set by ``python main.py --stop``. The running mission parks and will not resume.
     stop_requested: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Outside calls that failed and are waiting for a person to retry (``core/outside_calls.py``); ``None`` when none.
+    waiting_on: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     targets: Mapped[list["Target"]] = relationship(back_populates="mission", cascade="all, delete-orphan")
     observations: Mapped[list["Observation"]] = relationship(back_populates="mission", cascade="all, delete-orphan")

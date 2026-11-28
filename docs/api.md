@@ -67,6 +67,7 @@ Wording changes labels only. The underlying records are the same.
 | POST | `/api/v1/plans/{id}/rehearse` | `python main.py --from-plan --simulate` |
 | POST | `/api/v1/plans/{id}/start` | Real start; requires `{"confirm": true}` |
 | POST | `/api/v1/missions/{id}/plan-again` | Plan again from a mission that came from a plan |
+| POST | `/api/v1/missions/{id}/retry` | Repeat the step a mission is waiting on after an outside service failed (409 if it waits on nothing). Never touches the telescope or sends a file |
 | GET | `/api/v1/settings` | Data directory and observing site |
 | PUT | `/api/v1/settings/site` | Write `site.json` (refused if the site is set from the environment) |
 | POST | `/api/v1/settings/site/search` | Place search (`query`, optional `count`) |

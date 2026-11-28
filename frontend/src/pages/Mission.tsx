@@ -49,6 +49,7 @@ export default function Mission() {
       </div>
       <div className="muted">{m.description}</div>
       <Lead data={data} />
+      <WaitingBanner missionId={m.id} waiting={row.waiting_on} onDone={load} />
 
       <div className="tabs">
         {TABS.map((t) => (
@@ -217,6 +218,38 @@ export default function Mission() {
       {data.plan?.can_plan_again && (
         <Btn onClick={() => apiPost(`/api/v1/missions/${m.id}/plan-again`).then(load)}>Plan again</Btn>
       )}
+    </div>
+  );
+}
+
+/** A mission whose outside call failed: what it waits on, and a Retry button. A person presses it; nothing retries by itself. */
+function WaitingBanner({ missionId, waiting, onDone }: { missionId: string; waiting?: any; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  if (!waiting && !notice) return null;
+  const retry = () => {
+    setBusy(true);
+    apiPost(`/api/v1/missions/${missionId}/retry`)
+      .then((r: any) => setNotice(r?.notice || null))
+      .catch((e: any) => setNotice(e.message))
+      .finally(() => { setBusy(false); onDone(); });
+  };
+  return (
+    <div className="card stack">
+      {waiting && (
+        <>
+          <div className="row">
+            <div className="grow">
+              <div className="eyebrow">Waiting on an outside service</div>
+              <b>{waiting.headline}</b>
+            </div>
+            {waiting.can_retry && <Btn kind="primary" onClick={retry} disabled={busy}>{busy ? "Retrying…" : "Retry"}</Btn>}
+          </div>
+          {(waiting.items || []).map((w: any, i: number) => <div key={i} className="small">{w.sentence}</div>)}
+          <p className="muted small">The frames and findings are saved. A retry repeats only that step and never touches the telescope or sends a file.</p>
+        </>
+      )}
+      {notice ? <div className="small">{notice}</div> : null}
     </div>
   );
 }

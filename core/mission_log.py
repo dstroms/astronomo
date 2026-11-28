@@ -61,6 +61,12 @@ def build_log(mission: dict[str, Any]) -> dict[str, Any]:
     ]
     if skipped:
         summary.append(f"{len(skipped)} target(s) were not observed (see Targets not observed).")
+    if mission.get("waiting_on"):
+        names = sorted({str(w.get("label") or w.get("service")) for w in mission["waiting_on"]})
+        summary.append(
+            "Waiting on an outside service: " + "; ".join(names) + ". The frames are saved and the result can be finished "
+            "with a retry (see Waiting on an outside service)."
+        )
     if mission.get("simulated"):
         summary.insert(1, "This was a simulation: every image and catalogue value is synthetic.")
     elif mission.get("data_source") == "archive":
@@ -187,6 +193,31 @@ def build_log(mission: dict[str, Any]) -> dict[str, Any]:
                 "rows": [[_cell(s.get("name")), _cell(s.get("reason"), 300)] for s in skipped],
             }],
             "figures": [],
+        })
+    waiting = mission.get("waiting_on") or []
+    if waiting:
+        sections.append({
+            "heading": "Waiting on an outside service",
+            "paragraphs": [
+                "An outside service could not be reached, so the step below was finished without it. The frames and findings "
+                "are saved. A person presses Retry on the mission page, or runs `python main.py --retry "
+                f"{mission.get('mission_id', 'MISSION_ID')}`, once the service is back; nothing retries on its own.",
+            ],
+            "tables": [{
+                "caption": "Outside calls that failed.", "columns": ["Service", "For", "Step", "Target", "Failed since", "Tries", "Error"],
+                "rows": [[
+                    _cell(w.get("label") or w.get("service")), _cell(w.get("purpose")), _cell(w.get("step")),
+                    _cell(w.get("target")), _cell(w.get("since")), _cell(w.get("attempts")), _cell(w.get("error"), 200),
+                ] for w in waiting],
+            }],
+            "figures": [],
+        })
+    retries = mission.get("retries") or []
+    if retries:
+        sections.append({
+            "heading": "Retries",
+            "paragraphs": [_cell(f"{r.get('ts', '')} {r.get('message', '')}", 400) for r in retries],
+            "tables": [], "figures": [],
         })
     if errors:
         sections.append({"heading": "Errors and notes", "paragraphs": [_cell(e, 400) for e in errors], "tables": [], "figures": []})

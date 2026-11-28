@@ -113,6 +113,24 @@ class BaseExperimentPlugin(ABC):
         self.settings = settings
 
     # ------------------------------------------------------------------ #
+    # Outside calls that failed
+    # ------------------------------------------------------------------ #
+    def note_outside_failure(self, service: str, purpose: str, exc: BaseException | str) -> None:
+        """Say that an outside service could not be reached and the plugin carried on without it.
+
+        A plugin that catches a :class:`~tools.catalogs.CatalogError` and returns a result without the catalogue
+        (no magnitude, an unverified identity) calls this, so the mission is shown as waiting on that service and
+        can be retried later (:mod:`core.outside_calls`).  ``service`` is a key of ``outside_calls.SERVICES``.
+        """
+        self.__dict__.setdefault("_outside_failures", []).append(
+            {"service": service, "purpose": purpose, "error": str(exc)}
+        )
+
+    def take_outside_failures(self) -> list[dict]:
+        """The failures noted since the last call, which are then forgotten.  The graph reads this after ``cross_reference``."""
+        return self.__dict__.pop("_outside_failures", [])
+
+    # ------------------------------------------------------------------ #
     # Required interface
     # ------------------------------------------------------------------ #
     @property

@@ -132,6 +132,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="Run the mission's own focus step on its own and exit: the same code, settings and 'Autofocus:' "
                          "log lines a mission uses before its first exposure, without the rest of the mission.  "
                          "Moves the focuser.  Combine with --focus-at to slew first.  Needs the Alpaca transport.")
+    hw.add_argument("--retry", metavar="MISSION_ID",
+                    help="Repeat the step a mission is waiting on after an outside service (Gaia, VizieR, Horizons or the "
+                         "forecast) could not be reached, from the frames and findings already saved.  If the service "
+                         "answers, the result, the upload files and the mission log are written again in place and the log "
+                         "says it was a retry.  If it fails again the mission keeps waiting and the new error is saved.  "
+                         "It never touches the telescope, never re-takes frames and never sends a file.")
     hw.add_argument("--reanalyze", metavar="MISSION_ID",
                     help="Re-run the reduction and the catalogue cross-reference on a finished mission's saved frames, "
                          "with the current code, and print the result.  Read-only: it changes nothing in the database "
@@ -640,6 +646,18 @@ def run_reanalyze_cli(settings: config.Settings, mission_id: str) -> int:
     return worst if results else EXIT_FAILED
 
 
+def run_retry_cli(settings: config.Settings, mission_id: str) -> int:
+    """``--retry``: repeat the step a mission is waiting on after an outside service failed.  Never touches the telescope."""
+    from core.retry_mission import retry_mission
+
+    result = retry_mission(settings, mission_id, plugin_loader=load_plugin)
+    for line in result.messages:
+        print(line)
+    if result.ok and result.still_waiting == 0:
+        return EXIT_OK
+    return EXIT_FAILED
+
+
 def _find_plan(args: argparse.Namespace, settings: config.Settings) -> tuple[dict | None, config.Settings, int | None]:
     """``--from-plan``: the plan, the settings aimed at its plugin, and an exit code if it cannot be run."""
     if settings.archive_mode:
@@ -735,6 +753,8 @@ def run(args: argparse.Namespace) -> int:
         return run_focus_step_cli(settings, args.focus_at)
     if args.reanalyze:
         return run_reanalyze_cli(settings, args.reanalyze)
+    if args.retry:
+        return run_retry_cli(settings, args.retry)
 
     if not settings.mock_mode and not settings.archive_mode and settings.site_source == "default":
         print(
