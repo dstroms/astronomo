@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { usePrefs } from "../App";
+import Pointing from "../components/Pointing";
 import { Badge, Bar, Btn, Chips, Dot, Eyebrow } from "../components/ui";
 
 export default function Tonight() {
@@ -135,6 +136,7 @@ function PlanCard({ plan, ask, setAsk, busy, act }: any) {
           <div className="small" style={{ marginTop: 4 }}>
             {(plan.timing_lines || []).map((t: string, i: number) => <div key={i}>{t}</div>)}
           </div>
+          <Pointing pointing={plan.pointing} />
         </div>
         <div style={{ textAlign: "right" }}>
           <div className="mono" style={{ fontSize: "1.25rem", fontWeight: 500 }}>{plan.countdown?.value}</div>

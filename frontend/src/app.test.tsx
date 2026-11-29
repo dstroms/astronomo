@@ -254,3 +254,71 @@ test("Settings renders without throwing", async () => {
   expect(screen.getByDisplayValue("Test Site")).toBeInTheDocument();
   expect(screen.getByText(/one client of the HTTP API/)).toBeInTheDocument();
 });
+
+const POINTING = {
+  kind: "prediction",
+  status: "ok",
+  horizon_known: true,
+  crosses_horizon: true,
+  moves_a_lot: false,
+  track: [],
+  text: "RR Lyr: at the start, south-east (azimuth 137 deg), 41 deg up. The line crosses your saved horizon: it is blocked for about 30% of the window.",
+  note: "A prediction from the site and the target's coordinates, not a reading from the mount.",
+  points: [
+    { label: "start", when: "Thu 29 Oct, 11:00 PM MST", compass: "south-east", az_deg: 137.4, alt_deg: 41.2, horizon_deg: 70, clear: false },
+    { label: "middle", when: "Fri 30 Oct, 12:00 AM MST", compass: "south", az_deg: 179.5, alt_deg: 50.1, horizon_deg: 5, clear: true },
+    { label: "end", when: "Fri 30 Oct, 1:00 AM MST", compass: "south-west", az_deg: 221.7, alt_deg: 41.8, horizon_deg: 5, clear: true },
+  ],
+};
+
+test("a plan on Tonight says which way the telescope will point, as a prediction", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = pathnameOf(input);
+      if (path === "/api/v1/shell") return ok(SHELL);
+      if (path === "/api/v1/tonight") {
+        return ok({ ...TONIGHT, plans: { live: [{
+          id: 1, target_name: "RR Lyr", plugin_label: "Variable star", status_label: "Planned", timing_lines: [],
+          countdown: {}, actions: {}, pointing: POINTING,
+        }], earlier: [] } });
+      }
+      return new Response(JSON.stringify({ detail: path }), { status: 404 });
+    }),
+  );
+  renderAt("/");
+  expect(await screen.findByText("Where it will point")).toBeInTheDocument();
+  expect(screen.getByText("prediction")).toBeInTheDocument();
+  expect(screen.getByText("crosses your horizon")).toBeInTheDocument();
+  expect(screen.getByText(/south-east \(azimuth 137 deg\), 41 deg up/)).toBeInTheDocument();
+  expect(screen.getByText(/not a reading from the mount/)).toBeInTheDocument();
+});
+
+test("a mission overview shows the pointing for each target, and says when there is none to show", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = pathnameOf(input);
+      if (path === "/api/v1/shell") return ok(SHELL);
+      if (path === "/api/v1/missions/m_done") {
+        return ok({
+          ...MISSION,
+          targets: [
+            { position: 1, name: "RR Lyr", status: "PENDING", status_label: "Waiting", pointing: POINTING },
+            { position: 2, name: "No window", status: "PENDING", status_label: "Waiting", pointing: {
+              kind: "prediction", status: "no_window", points: [], track: [],
+              text: "No observing window is set for No window, so no direction is predicted.",
+            } },
+          ],
+        });
+      }
+      if (path === "/api/v1/missions/m_done/frames") return ok({ frames: [] });
+      return new Response(JSON.stringify({ detail: path }), { status: 404 });
+    }),
+  );
+  renderAt("/missions/m_done");
+  expect(await screen.findByRole("heading", { name: "Field B" })).toBeInTheDocument();
+  expect(screen.getAllByText("Where it will point")).toHaveLength(2);
+  expect(screen.getByText(/The line crosses your saved horizon/)).toBeInTheDocument();
+  expect(screen.getByText(/so no direction is predicted/)).toBeInTheDocument();
+});
