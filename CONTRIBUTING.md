@@ -81,6 +81,22 @@ that breaks the photometry is just as useful: tell us the exposure, the target a
 * **A change that is not on the roadmap:** open a *Feature request*. Read the [roadmap](ROADMAP.md) first; if the change is already listed, open a pull request instead. Describe the observing problem (a night that cannot be reduced, a file a network wants, or a first-light step that is missing). The ground rules above still apply.
 * **Something that does not work as documented:** open a *Bug report* with what you ran, what you expected and what happened.
 
+## Adding a feature
+
+This is the process for any change that adds behaviour, whoever writes it (a person or an assistant). A bug fix needs only step 3's failing test and step 5.
+
+1. **Start from the roadmap.** Work on an item that is in [ROADMAP.md](ROADMAP.md), or add it there first: a goal, tasks as a checklist, and a *Done when* that someone else could check. Its *Done when* is the exit criterion for the change. If the work is a loose end, it goes in the Backlog.
+2. **Say what you will not do.** Note what the change leaves alone (it must not move the telescope, send anything or weaken an interlock unless that is the point), so the review has something to check against.
+3. **Name the tests before you write the code.** Write down the cases: the normal one, the edges (missing data, nothing set, a window that has closed) and, where a number is predicted, one that checks the number against a value worked out by hand or from a published source. A new test fails without the change. Tests never touch the network or a telescope.
+4. **Label what is and is not known.** Anything about a real Seestar that has not been seen on one is marked unconfirmed in the code and the docs. A prediction says it is a prediction. Do not present a guess as a finding.
+5. **Run these before you push, and say so in the pull request:**
+   * the whole `pytest` suite (not only your tests);
+   * `python main.py --simulate --fast` if the change touches a mission;
+   * `cd frontend && npx tsc --noEmit && npm test` if it touches `frontend/`;
+   * check that the README's test count and phase list, the docs and the roadmap still say what is true.
+6. **Close it in the roadmap.** Tick the tasks that are done, say in a dated line what was verified and what was not (for example "simulation only"), and move a finished phase to Completed phases.
+7. **One branch and one pull request per roadmap item.** Branch names say the work (`cursor/phase-2-6-show-where-telescope-points`). A commit message names the roadmap item it is for (`Roadmap: Phase 2.6`). Stage only the files you worked on. Nothing is pushed, merged or sent without the owner asking.
+
 ## Pull requests
 
 * One change per pull request, with a short description of **why**.
