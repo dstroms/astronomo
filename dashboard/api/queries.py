@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from core.clock import parse_time
+from core.pointing import predict_for_settings
 from core.state import NODE_ORDER, to_jsonable
 from dashboard.fleet import (
     describe_state, describe_when, fleet_row, fleet_rows, fmt_span, mission_summary, mission_title,
@@ -14,7 +15,7 @@ from dashboard.fleet import (
 )
 from dashboard.opportunities import (
     IMPACT_STYLE, TASK_PLAIN, TASK_TECHNICAL, altitude_track, closed_window_sentence, earlier_attempt_line,
-    finished_attempts, fmt_clock, get_reports, local_tz, planned_id, planned_keys, site_banner, source_names,
+    finished_attempts, fmt_clock, fmt_when, get_reports, local_tz, planned_id, planned_keys, site_banner, source_names,
     timing_for_plan, timing_for_window, timing_lines, window_label, words_for, zone_name,
 )
 from dashboard.plans import (
@@ -203,6 +204,20 @@ def shell_payload(settings, *, have_db: bool, attention_count: int) -> dict[str,
 
 def _weekday(now: datetime) -> str:
     return f"{now:%a %d %b}"
+
+
+def pointing_payload(
+    settings, name: str, ra_deg: Any, dec_deg: Any, start: Any, end: Any, *, simple: bool, hour12: bool,
+) -> dict[str, Any]:
+    """Where the telescope will point for one target across a window (``core/pointing.py``): a prediction, nothing sent.
+
+    Each point also gets ``when``, the clock time in the viewer's zone, so the page can say which instant it means.
+    """
+    out = predict_for_settings(settings, ra_deg, dec_deg, start, end, name=name)
+    tz = local_tz()
+    for point in out["points"]:
+        point["when"] = fmt_when(point["at"], tz, simple=simple, hour12=hour12)
+    return out
 
 
 def attention_count(db: Database, lease_s: float, now: datetime | None = None) -> int:
@@ -499,7 +514,9 @@ def live_frame_payload(data_dir: Path, mission: dict, *, simple: bool) -> dict[s
     })
 
 
-def mission_payload(db: Database, settings, mission_id: str, *, simple: bool) -> dict[str, Any] | None:
+def mission_payload(
+    db: Database, settings, mission_id: str, *, simple: bool, hour12: bool = True,
+) -> dict[str, Any] | None:
     mission = db.get_mission(mission_id)
     if mission is None:
         return None
@@ -528,6 +545,11 @@ def mission_payload(db: Database, settings, mission_id: str, *, simple: bool) ->
             "dec_deg": t.get("dec_deg"),
             "priority": t.get("priority"),
             "distance": dist[i] if i < len(dist) else None,
+            "pointing": pointing_payload(
+                settings, t.get("name") or "This target", t.get("ra_deg"), t.get("dec_deg"),
+                (t.get("payload") or {}).get("window_start"), (t.get("payload") or {}).get("window_end"),
+                simple=simple, hour12=hour12,
+            ),
         }
         targets.append(item)
     plan_caption = None
@@ -678,6 +700,10 @@ def _plan_card(db, settings, plan, record, *, simple: bool, hour12: bool) -> dic
         "mission_running": running,
         "log_tail": log_tail(record.get("log")) if record and not busy else "",
         "closed_window": closed_window_sentence(plan) if plan["status"] in ("DONE", "MISSED") else None,
+        "pointing": pointing_payload(
+            settings, plan["target_name"], (plan.get("target") or {}).get("ra_deg"), (plan.get("target") or {}).get("dec_deg"),
+            plan["window_start"], plan["window_end"], simple=simple, hour12=hour12,
+        ),
     })
 
 

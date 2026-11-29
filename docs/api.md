@@ -71,6 +71,8 @@ Wording changes labels only. The underlying records are the same.
 | PUT | `/api/v1/settings/site` | Write `site.json` (refused if the site is set from the environment) |
 | POST | `/api/v1/settings/site/search` | Place search (`query`, optional `count`) |
 
+**Pointing.** Each plan card on `/api/v1/tonight` and each target of `/api/v1/missions/{id}` has a `pointing` object (`core/pointing.py`): `status` (`ok`, or `no_site`, `no_window`, `no_start`, `no_end`, `bad_window`, `no_target` with no points), `points` (start, middle and end, each with `alt_deg`, `az_deg` from north through east, `compass`, `when`, and `horizon_deg` and `clear` when a horizon is saved), `track` (only when the target moves a lot), `crosses_horizon`, `horizon_known`, `text` and `note`. It is always a prediction (`kind: "prediction"`) from the site and the coordinates, not a reading from the mount. Asking for it changes nothing and sends nothing.
+
 Plugin Results are JSON from an optional `evidence()` hook (see [Writing a plugin](writing-a-plugin.md)).
 Plotly figures travel as Plotly JSON under `plotly[].figure`.
 

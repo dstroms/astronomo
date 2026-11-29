@@ -245,8 +245,8 @@ def create_app(*, data_dir: Path | None = None, serve_frontend: bool | None = No
         db = _db(s)
         if db is None:
             raise HTTPException(404, f"There is no database at {s.data_dir / 'astronomo.sqlite'}.")
-        simple, _hour12 = flags(request)
-        payload = queries.mission_payload(db, s, mission_id, simple=simple)
+        simple, hour12 = flags(request)
+        payload = queries.mission_payload(db, s, mission_id, simple=simple, hour12=hour12)
         if payload is None:
             raise HTTPException(404, f"There is no mission `{mission_id}` in this database.")
         payload["switcher"] = queries.switcher_payload(db, s, simple=simple)

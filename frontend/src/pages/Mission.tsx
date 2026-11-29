@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { usePrefs } from "../App";
+import Pointing from "../components/Pointing";
 import { Evidence, Plot } from "../components/Plot";
 import { Badge, Bar, Btn, Chips, Dot } from "../components/ui";
 
@@ -71,6 +72,9 @@ export default function Mission() {
                 </tbody>
               </table>
             </div>
+            {(data.targets || []).filter((t: any) => t.pointing).map((t: any) => (
+              <Pointing key={t.position} pointing={t.pointing} />
+            ))}
           </div>
           <div className="grow" style={{ flex: 2 }}>
             <div className="eyebrow" style={{ marginBottom: 6 }}>Also in this mission</div>
