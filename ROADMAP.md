@@ -6,13 +6,13 @@ The plan: what each phase delivers, how it is built, and when it is done. **A ph
 
 ## Now
 
-*Last updated 2026-11-21. This block is the starting point when you come back. Update it first, and keep the detail in the phases below and in the journal.*
+*Last updated 2026-11-29. This block is the starting point when you come back. Update it first, and keep the detail in the phases below and in the journal.*
 
 **Where we are.** Two short (12-frame) variable-star visits finished on a real Seestar S50 Pro on 2026-11-18 (Hat-P-23). The reanalysed magnitudes, 12.145 ± 0.057 and 12.139 ± 0.042, are inside the quoted error of Gaia G 12.162. Pointing correction, autofocus and a local plate solve have worked on the sky. On 2026-11-20 the telescope joined the home network in station mode, after the router was moved off `10.0.0.x`, and one computer reached the telescope, Open-Meteo and the Harvard VizieR mirror together. The hardware check passed. Not yet seen: a whole mission over station mode, a live AAVSO file, a transit that covers a mid-time.
 
 **Next, in this order.**
 
-1. [Phase 2, first clean night](#phase-2-first-clean-night): keep the telescope awake while connected (2.1), build the recipe for repeating a night (2.2), then a 40-frame variable-star visit on the home network with nothing assumed (2.3).
+1. [Phase 2, first clean night](#phase-2-first-clean-night): keep the telescope awake while connected (2.1), build the recipe for repeating a night (2.2), show where the telescope must point so the tripod can be placed first (2.6), then a 40-frame variable-star visit on the home network with nothing assumed (2.3).
 2. [Phase 3, first accepted file](#phase-3-first-accepted-file): retry buttons (3.1), then finding out what the AAVSO wants to receive, and meeting it with a real file (3.2).
 
 Transits are [Phase 6](#phase-6-transits). Nothing before it needs one.
@@ -92,6 +92,16 @@ Eight phases. The order is the path: **a public repository, then a clean night, 
 
 *Done when:* each option and threshold is either re-set from data or labelled as still a guess in the README.
 
+#### Phase 2.6: Show where the telescope will point, before it is placed
+
+From [issue #3](https://github.com/dstroms/astronomo/issues/3). On 2026-11-13 the capture was aimed through a tree, and that only showed in the frames, after the telescope was set up. Today a saved horizon can refuse a window (`core/interlocks.py`), and the pointing check runs after the first frame. Neither tells a person at the tripod which way the telescope must face. Do this before the clean visit (2.3), so the tripod is placed with the line of sight known.
+
+- [ ] **Work out the pointing for a window.** From the site and the target's coordinates, the altitude and azimuth at the start, middle and end of the window, and a short track where the target moves a lot. Azimuth runs from north through east, the same way the horizon is typed. `tools/astrometry.py` (`target_altaz_many`) and `core/site.py` already do the sums.
+- [ ] **Say it in words a person can use at the tripod:** the compass direction, how high, whether it is climbing, and whether that line crosses the saved horizon. With no saved horizon, give the direction and say that obstacles are not known. If a start or an end time is missing, say that, and draw no point.
+- [ ] **Show it on a plan before it starts, and on the mission overview for every target that mission will visit.** It is a prediction from the site and the coordinates, not a reading from the mount, and it is labelled that way. It slews nothing, skips no interlock and sends nothing. The horizon gate stays as it is.
+
+*Done when:* in simulation, a plan and a mission each show the direction, height and horizon check for every target, a test covers a target that crosses the saved horizon and one with no horizon saved, and the clean night's tripod was placed using it.
+
 **Exit criteria (all required):**
 
 - [ ] A 40-frame variable-star visit has finished on a physical Seestar, supervised, with nothing assumed, on a star with a published magnitude, and the magnitude agrees within its quoted error or the disagreement is explained (2.3).
@@ -101,6 +111,7 @@ Eight phases. The order is the path: **a public repository, then a clean night, 
 - [ ] The telescope stays awake for the whole visit with keep-awake on, and it can be turned off (2.1).
 - [ ] The clean night's mission has a recipe that loads into a plan with the same settings, and someone who did not run the night has read it (2.2).
 - [ ] The README's limitations are updated with what the run showed (2.5).
+- [ ] A plan and a mission say which way the telescope must point for each target, before it is placed (2.6).
 
 ### Phase 3: First accepted file
 
@@ -377,7 +388,7 @@ Finished phases, kept short. The detail and the dates are in the [journal](docs/
 
 ## Backlog
 
-Ideas worth keeping that block nothing. The first seven belong to the Opportunities page and the site profile, and each says what it would answer. The last three are loose ends from Phase 1.
+Ideas worth keeping that block nothing. The first seven belong to the Opportunities page and the site profile, and each says what it would answer. The rest are loose ends from Phase 1 and small dashboard items.
 
 - [ ] **Forecast overlay for the coming week.** Show the live forecast (cloud cover and wind, from the weather client a mission uses) next to each window in the next seven days, labelled with its age.
 - [ ] **Climate odds per window.** From the site's history (Open-Meteo's historical cloud cover, cached per site and month), turn "a chance" into "a chance with odds" and show the expected number of usable windows. Both are estimates and are labelled so.
@@ -388,6 +399,7 @@ Ideas worth keeping that block nothing. The first seven belong to the Opportunit
 - [ ] **Measure the horizon instead of typing it.** Import a Stellarium landscape or a phone panorama, or take it from a night's plate-solved frames.
 - [ ] **Mark the target on the findings page's finder image.** The finder image is the stretched first frame with no stars marked; the transit upload file already carries its own marked field image. A marked finder image needs the plate solution and the comparison stars the light curve used.
 - [ ] **Revisit the two draft plugins.** `asteroid_finder` and `rubin_followup` are kept as drafts instead of deleted. Decide whether to delete them if keeping four plugins green slows Phases 2 to 5.
+- [ ] **Show when a mission ran on its overview.** From [issue #2](https://github.com/dstroms/astronomo/issues/2). The mission page says whether a run finished and how many visits it made, not when it started or ended. Show "ran from ... to ..." in both the Simple and Technical views: the wall clock of the run, in UTC, labelled as such, with a replay's survey clock and a plan's window kept separate. A mission still running, paused or orphaned shows its start and says it has not ended, and a missing start or end is said to be missing. `created_at` and `updated_at` are not that span, so the start and end need to be recorded on the mission when it starts and when it reaches a final status. Nothing is sent and no interlock changes.
 - [ ] **Look at the dashboard's findings view in a browser.** The Documents tab and the Summary link are covered by render tests and a scripted check of the API, and nobody has looked at them on a screen yet.
 
 ## Documentation map
