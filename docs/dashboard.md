@@ -20,6 +20,7 @@ Rules that hold across pages:
 - **A count on a nav item means "a person is needed", and only that.**
 - **A control that navigates is a link; a control that changes something is a button.**
 - **Everything worth bookmarking is in the URL.**
+- **Where the telescope will point is shown before it is placed.** A plan on Tonight and each target on a mission's overview say the compass direction, how high, whether it is climbing, and whether the line crosses the saved horizon (`core/pointing.py`). It is labelled a prediction from the site and the coordinates, not a reading from the mount, and it slews nothing. With no site, no horizon or a missing window time it says so instead of guessing.
 - **The real-hardware start is a two-step action** (Start, then Confirm with the printed command) and is never a primary button. It must not look like Rehearse.
 - **Nothing sends anything.** A file is shown as ready for review, and a person sends it.
 

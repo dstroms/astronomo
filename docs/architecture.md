@@ -113,6 +113,7 @@ core/
   networks.py          Pro-Am target lists: cached/stale-tolerant fetch, name matching, the target `network` block and its validation
   site.py              the observing site: where it comes from (environment, `site.json`, placeholder), its horizon, and a place search
   interlocks.py        site interlocks: observing window, altitude, Sun and Moon separation, as pure rules the graph and the Opportunities page share
+  pointing.py          where the telescope will point across a window (altitude, azimuth, compass, crosses the saved horizon): a prediction for a plan or a mission overview, pure sums, never moves the mount
   planning.py          the hand-off from a planned observation to a mission (`main.py --from-plan`): re-check a plan, settle it when the mission ends
   opportunities.py     the shape (and validator) of an opportunity report: what a person could take part in, with reachable/blocked reasons and an impact estimate
   submission.py        SubmissionDraft + writing upload files: status, SIMULATED_/REPLAY_/DRAFT_ prefixes, manifest.json (never sends)
