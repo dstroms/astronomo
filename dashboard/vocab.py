@@ -37,6 +37,7 @@ STATE_PLAIN = {
     "FAILED": "Failed",
     "ORPHANED": "Interrupted",
     "PAUSED": "Paused",
+    "WAITING_ON_SERVICE": "Waiting on an outside service",
 }
 #: Display state -> technical label (the harness's status names; the fleet page's older wording).
 STATE_TECHNICAL = {
@@ -63,11 +64,13 @@ STATE_COLORS = {
     "FAILED": "#dc3545",
     "ORPHANED": "#b02a37",
     "PAUSED": "#e0a800",
+    "WAITING_ON_SERVICE": "#fd7e14",
 }
 #: Named colours for a status dot in a label.
 STATE_DOT = {
     "INIT": "gray", "IDLE": "gray", "WAITING": "violet", "SLEEP": "orange", "COMPLETE": "green",
     "ABORTED": "orange", "STOPPED": "orange", "FAILED": "red", "ORPHANED": "red", "PAUSED": "orange",
+    "WAITING_ON_SERVICE": "orange",
 }
 DEFAULT_COLOR = "#0d6efd"
 DEFAULT_DOT = "blue"
@@ -94,7 +97,7 @@ STATE_LOOK = {
     "REDUCING": ("blue", True), "CROSS_REFERENCING": ("blue", True), "SCREENING": ("blue", True),
     "PACKAGING": ("blue", True), "WRITING": ("blue", True),
     "WAITING": ("blue", False), "SLEEP": ("blue", False),
-    "ORPHANED": ("orange", True), "PAUSED": ("orange", True),
+    "ORPHANED": ("orange", True), "PAUSED": ("orange", True), "WAITING_ON_SERVICE": ("orange", True),
     "FAILED": ("red", True),
     "COMPLETE": ("green", True),
     "ABORTED": ("gray", True), "STOPPED": ("gray", True),
@@ -207,7 +210,7 @@ def lifecycle(row: dict[str, Any], now: datetime | None = None) -> str:
     mission can be seen in is *in progress* (or not started).
     """
     state = row.get("state")
-    if state in ("ORPHANED", "PAUSED"):
+    if state in ("ORPHANED", "PAUSED", "WAITING_ON_SERVICE"):
         return "attention"
     if state == "FAILED":
         updated = row.get("updated_at")

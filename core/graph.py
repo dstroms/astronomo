@@ -76,6 +76,7 @@ from langgraph.graph import END, START, StateGraph
 from config import Settings
 from core import anomaly as anomaly_screen
 from core import interlocks
+from core import outside_calls
 from core import setup_checks
 from core import submission as submission_files
 from core.archive import ArchiveError
@@ -97,7 +98,7 @@ from core.state import (
 from db.database import Database
 from tools.astrometry import sun_altitude_deg
 from tools.autofocus import IMPROVED, NO_IMPROVEMENT, run_autofocus
-from tools.catalogs import CatalogClient
+from tools.catalogs import CatalogClient, CatalogError
 from tools.telescope import SeestarController, StopRequested, TelescopeError, slugify
 from tools.weather import WeatherClient, WeatherUnavailable, saved_hours
 from writer import LogWriter, write_findings
@@ -431,8 +432,12 @@ def check_weather(rt: AstronomoRuntime, state: MissionState) -> dict:
             return _skip_target(rt, state, verdict)
     try:
         report = rt.weather.get_conditions().as_dict()
+        record_outside_calls(rt, state["mission_id"], "check_weather", None, None, [])  # the forecast answered
     except WeatherUnavailable as exc:
         log.error("Weather unavailable: %s", exc)
+        record_outside_calls(rt, state["mission_id"], "check_weather", None, None, [{
+            "service": "open_meteo", "purpose": "the forecast that says whether it is safe to observe", "error": str(exc),
+        }])
         report = {
             "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "cloud_cover_pct": None, "wind_kmh": None, "precipitation_mm": None,
@@ -534,7 +539,17 @@ def release(rt: AstronomoRuntime, state: MissionState) -> dict:
     until = state.get("deferred_until")
     clock = _mission_clock(rt, state)
     assert clock is not None
-    if until and clock.now() < parse_time(until):
+    now = clock.now()
+    # Retry writes a wake time of now onto the mission while this checkpoint may still name a later hour.
+    # A wake time that has come due wins, so the next run looks at the forecast again.
+    wake = (rt.db.get_mission(state["mission_id"]) or {}).get("wake_at")
+    try:
+        woken = parse_time(wake) if wake else None
+    except (TypeError, ValueError):
+        woken = None
+    if woken is not None and woken <= now:
+        until = None
+    if until and now < parse_time(until):
         when = parse_time(until)
         rt.db.update_mission(state["mission_id"], status=MissionStatus.SLEEP.value, wake_at=when)
         log.info("Still waiting on weather until %s", when.isoformat(timespec="seconds"))
@@ -829,17 +844,75 @@ def reduce_data(rt: AstronomoRuntime, state: MissionState) -> dict:
     return {"findings": findings, "status": MissionStatus.REDUCING.value}
 
 
+def run_cross_reference(
+    rt: AstronomoRuntime, findings: dict, target: dict
+) -> tuple[dict, list[dict], BaseException | None]:
+    """The plugin's cross-reference, with catalogue outages kept as data instead of lost.
+
+    Returns ``(result, outside_failures, error)``.  ``outside_failures`` lists the outside services the plugin could
+    not reach (it noted them with ``note_outside_failure``, or the call itself raised a network or catalogue error).
+    ``error`` is the exception when the call raised, else ``None``.  A bug in a plugin still returns a result and
+    an ``error``, but is not counted as an outside failure.  Used by the node and by a retry
+    (:mod:`core.retry_mission`), so both behave the same.
+    """
+    rt.plugin.take_outside_failures()  # forget anything noted before this call
+    error: BaseException | None = None
+    try:
+        xref = to_jsonable(rt.plugin.cross_reference(findings, rt.catalogs, target))
+    except Exception as exc:  # noqa: BLE001 - deliberate: catalog outages must not lose the data
+        log.exception("Cross-reference failed for %s", target["name"])
+        xref = {"summary": f"Cross-reference failed: {exc}", "entries": [], "services": {}, "error": str(exc)}
+        error = exc
+        if isinstance(exc, CatalogError) or is_transient(exc):
+            rt.plugin.note_outside_failure(
+                outside_calls.service_for_error(exc), "checking the findings against the catalogues", exc
+            )
+    return xref, rt.plugin.take_outside_failures(), error
+
+
+def record_outside_calls(
+    rt: AstronomoRuntime, mission_id: str, step: str, observation_id: int | None, target_name: str | None,
+    failures: list[dict],
+) -> list[dict]:
+    """Save which outside calls a step could not make, and clear the ones it now could.  Returns the saved records.
+
+    Failures of the same service on the same step and observation are one record; its ``attempts`` counts them.
+    """
+    current = list((rt.db.get_mission(mission_id) or {}).get("waiting_on") or [])
+    services = {f["service"] for f in failures}
+    kept = [
+        r for r in current
+        if not (r.get("step") == step and r.get("observation_id") == observation_id and r.get("service") not in services)
+    ]
+    seen: set[str] = set()
+    for failure in failures:
+        if failure["service"] in seen:
+            continue
+        seen.add(failure["service"])
+        record = outside_calls.make_record(
+            failure["service"], failure.get("purpose") or "", step, failure.get("error") or "",
+            observation_id=observation_id, target=target_name,
+        )
+        kept = outside_calls.upsert(kept, record)
+        saved = next(r for r in kept if (r["step"], r["observation_id"], r["service"]) == (step, observation_id, failure["service"]))
+        msg = outside_calls.sentence(saved)
+        log.warning("%s: %s", step, msg)
+        rt.db.add_log(mission_id, f"{step}: {msg}", node=step, level="WARNING", kind="log")
+    if kept != current:
+        rt.db.update_mission(mission_id, waiting_on=kept or None)
+    return kept
+
+
 def cross_reference(rt: AstronomoRuntime, state: MissionState) -> dict:
     """Let the plugin check findings against catalogs, then advance to the next target."""
     idx = state.get("target_index", 0)
     target = _current_target(state)
     errors: list[str] = []
-    try:
-        xref = to_jsonable(rt.plugin.cross_reference(state["findings"], rt.catalogs, target))
-    except Exception as exc:  # noqa: BLE001 - deliberate: catalog outages must not lose the data
-        log.exception("Cross-reference failed for %s", target["name"])
-        xref = {"summary": f"Cross-reference failed: {exc}", "entries": [], "services": {}, "error": str(exc)}
-        errors.append(f"cross_reference({target['name']}): {exc}")
+    xref, failures, error = run_cross_reference(rt, state["findings"], target)
+    if error is not None:
+        errors.append(f"cross_reference({target['name']}): {error}")
+    record_outside_calls(rt, state["mission_id"], "cross_reference", state.get("observation_id"), target["name"], failures)
+    record_outside_calls(rt, state["mission_id"], "check_weather", None, None, [])  # it observed, so the forecast is not what it waits on
     log.info("Cross-reference: %s", xref.get("summary", ""))
 
     record = {
@@ -873,6 +946,7 @@ def _mission_record(rt: AstronomoRuntime, state: MissionState) -> dict:
         night = (clock.now() if clock is not None else datetime.now(timezone.utc)).date().isoformat()
     except Exception:  # noqa: BLE001 - a date label must never fail a mission
         night = datetime.now(timezone.utc).date().isoformat()
+    night = state.get("night") or night  # a retry days later must keep the date its files were named for
     return {
         "mission_id": state["mission_id"],
         "plugin_name": state["plugin_name"],
@@ -890,6 +964,10 @@ def _mission_record(rt: AstronomoRuntime, state: MissionState) -> dict:
         "submissions": state.get("submissions", []),
         "errors": list(state.get("errors") or []),
         "setup": state.get("setup"),
+        "waiting_on": list((rt.db.get_mission(state["mission_id"]) or {}).get("waiting_on") or []),
+        "retries": [
+            {"ts": e["ts"], "message": e["message"]} for e in rt.db.list_logs(state["mission_id"], limit=50, kinds=["retry"])
+        ],
     }
 
 
@@ -1008,7 +1086,9 @@ def write_log(rt: AstronomoRuntime, state: MissionState) -> dict:
     )
     for note in result.notes:
         log.warning("Mission log: %s", note)
-    update: dict[str, Any] = {"mission_log": result.as_dict(), "status": final, "results_dir": str(out_dir)}
+    update: dict[str, Any] = {
+        "mission_log": result.as_dict(), "status": final, "results_dir": str(out_dir), "night": mission["night"],
+    }
     # The findings summary sits beside the log. It must never cost the mission its log, so a failure is recorded, not raised.
     try:
         rows, problems = findings_page.collect_rows(rt.plugin, mission.get("observations") or [])

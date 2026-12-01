@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from core.clock import parse_time
+from core import outside_calls
 from core.lease import liveness
 from dashboard.plugin_ui import PluginUI, Summary, mission_context, summary_for
 from dashboard.vocab import state_label
@@ -56,6 +57,8 @@ def display_state(mission: dict, live: str) -> str:
     ``ORPHANED``: the owner stopped heartbeating (crash, kill, sleep).  ``PAUSED``: it released the
     mission cleanly part-way (Ctrl-C).  Either way nothing is working on it until someone resumes it.
     """
+    if mission.get("waiting_on") and mission.get("status") in ("COMPLETE", "SLEEP"):
+        return "WAITING_ON_SERVICE"  # an outside call failed: a person decides when to retry (core/outside_calls.py)
     if live == "orphaned":
         return "ORPHANED"
     if live == "idle":
@@ -115,6 +118,7 @@ def fleet_row(mission: dict, targets: list[dict], *, now: datetime | None = None
         "worker": (f"pid {mission['worker_pid']}@{mission['worker_host']}" if mission.get("worker_pid") else None),
         "frame_time": _maybe_time(progress.get("frame_time")),
         "error": mission.get("error"),
+        "waiting_on": list(mission.get("waiting_on") or []),
     }
 
 
@@ -153,6 +157,10 @@ def describe_state(row: dict[str, Any]) -> str:
     """One everyday sentence about what a mission is doing right now (or how it ended)."""
     state = row["state"]
     visits = f"{row['visits_done']} of {row['visits_total']}" if row["visits_total"] else None
+    if state == "WAITING_ON_SERVICE":
+        first = outside_calls.sentence(row["waiting_on"][0])
+        more = len(row["waiting_on"]) - 1
+        return first + (f" (and {more} more.)" if more > 0 else "")
     if state == "PAUSED":
         return (
             "Stopped part-way, for example with Ctrl-C. Nothing is lost: starting it again picks up from the last "

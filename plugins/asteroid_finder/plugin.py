@@ -478,6 +478,7 @@ class AsteroidFinderPlugin(BaseExperimentPlugin):
             )
         except CatalogError as exc:
             log.warning("Gaia unavailable: %s", exc)
+            self.note_outside_failure("gaia", "the field calibration", exc)
             return None, {"status": "unavailable", "reason": str(exc)}
 
         if len(rows) < min_matches:
@@ -548,6 +549,7 @@ class AsteroidFinderPlugin(BaseExperimentPlugin):
                 eph = self._ephemeris(catalogs, des, [mid_t], target)
             except CatalogError as exc:
                 entry["notes"].append(f"Horizons unavailable for {des}: {exc}")
+                self.note_outside_failure("horizons", f"checking the track against the ephemeris of {des}", exc)
                 entry["classification"] = "unverified"
                 entry["_service"] = "unavailable"
                 continue

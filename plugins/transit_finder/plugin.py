@@ -594,6 +594,7 @@ class TransitFinderPlugin(BaseExperimentPlugin):
                                      target=target, scene=self.mock_scene(target))
         except CatalogError as exc:
             log.warning("Gaia unavailable: %s", exc)
+            self.note_outside_failure("gaia", "the comparison stars and the identity check", exc)
             return {"status": "unavailable", "reason": str(exc)}, {"status": "unverified", "reason": "Gaia unavailable"}
         if len(rows) < 8:
             reason = f"only {len(rows)} Gaia sources in field"

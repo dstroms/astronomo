@@ -425,6 +425,20 @@ def create_app(*, data_dir: Path | None = None, serve_frontend: bool | None = No
             raise HTTPException(404, "This mission was not started from a plan.")
         return plan_again(int(row["id"]))
 
+    @app.post("/api/v1/missions/{mission_id}/retry")
+    def retry_mission_step(mission_id: str) -> dict:
+        """Repeat the step a mission is waiting on after an outside service failed (a person pressed Retry)."""
+        s = settings()
+        db = _db(s)
+        if db is None:
+            raise HTTPException(404, "No database.")
+        mission = db.get_mission(mission_id)
+        if mission is None:
+            raise HTTPException(404, f"There is no mission `{mission_id}` in this database.")
+        if not mission.get("waiting_on"):
+            raise HTTPException(409, "This mission is not waiting on an outside service.")
+        return queries.do_retry(s, mission_id)
+
     @app.post("/api/v1/plans/{plan_id}/rehearse")
     def rehearse(plan_id: int) -> dict:
         s = settings()

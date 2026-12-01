@@ -483,6 +483,7 @@ class RubinFollowupPlugin(BaseExperimentPlugin):
                                       target=target, scene=self.mock_scene(target))
         except CatalogError as exc:
             log.warning("Gaia unavailable: %s", exc)
+            self.note_outside_failure("gaia", "the comparison-star magnitudes", exc)
             return {"status": "failed", "reason": f"Gaia unavailable: {exc}"}, []
         calib = photometry.calibrate(astro, findings.get("sources") or [], rows)
         if calib["status"] == "calibrated":

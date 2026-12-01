@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core import outside_calls
 from core.clock import parse_time
 from core.pointing import predict_for_settings
 from core.state import NODE_ORDER, to_jsonable
@@ -133,6 +134,26 @@ def deliverable_phrase(artifacts: list[dict], *, simulated: bool) -> str:
     return "none"
 
 
+def waiting_payload(records: list[dict] | None) -> dict[str, Any] | None:
+    """What a mission waits on, for the card and the Retry button.  ``None`` when it waits on nothing."""
+    items = list(records or [])
+    if not items:
+        return None
+    return {
+        "headline": outside_calls.summary_line(items),
+        "items": [
+            {
+                "service": r.get("label") or r.get("service"), "purpose": r.get("purpose"), "step": r.get("step"),
+                "target": r.get("target"), "error": r.get("error"), "since": r.get("since"),
+                "last_attempt": r.get("last_attempt"), "attempts": r.get("attempts"),
+                "sentence": outside_calls.sentence(r), "retryable": outside_calls.is_retryable(r),
+            }
+            for r in items
+        ],
+        "can_retry": any(outside_calls.is_retryable(r) for r in items),
+    }
+
+
 def serialize_row(row: dict, ui, summary, *, simple: bool) -> dict[str, Any]:
     slot, filled = state_look(row["state"])
     return jsonable({
@@ -161,6 +182,7 @@ def serialize_row(row: dict, ui, summary, *, simple: bool) -> dict[str, Any]:
         "updated_ago": describe_when(row["updated_at"]) if row.get("updated_at") else None,
         "resume_command": resume_command(row) if row["state"] in ("ORPHANED", "PAUSED") else None,
         "error": row.get("error"),
+        "waiting_on": waiting_payload(row.get("waiting_on")),
         "technical_facts": None if simple else technical_facts(row),
         "summary": {"found": summary.found, "meaning": summary.meaning, "verdict": summary.verdict},
         "lifecycle": None,
@@ -374,7 +396,7 @@ def missions_payload(db: Database | None, settings, *, simple: bool) -> dict[str
         arts = artifacts_by_mission.get(row["id"], [])
         body["lifecycle"] = lane
         body["outcome"] = (
-            describe_state(row) if row["state"] in ("FAILED", "ABORTED", "STOPPED", "ORPHANED", "PAUSED")
+            describe_state(row) if row["state"] in ("FAILED", "ABORTED", "STOPPED", "ORPHANED", "PAUSED", "WAITING_ON_SERVICE")
             else (summary.found or describe_state(row))
         )
         body["deliverables"] = deliverable_phrase(arts, simulated=bool(row["simulated"]))
@@ -718,6 +740,15 @@ def plans_payload(db: Database, settings, *, simple: bool, hour12: bool) -> dict
         else:
             earlier.append(card)
     return {"live": live, "earlier": earlier}
+
+
+def do_retry(settings, mission_id: str) -> dict[str, Any]:
+    """A person pressed Retry: repeat the step the mission waits on.  Never touches the telescope; never sends a file."""
+    from core.retry_mission import retry_mission
+    from plugins import load_plugin
+
+    result = retry_mission(settings, mission_id, plugin_loader=load_plugin)
+    return {**result.as_dict(), "notice": " ".join(result.messages)}
 
 
 def do_launch(settings, plan_id: int, *, rehearse: bool) -> dict[str, Any]:

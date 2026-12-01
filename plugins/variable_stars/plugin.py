@@ -552,6 +552,7 @@ class VariableStarsPlugin(BaseExperimentPlugin):
             )
         except CatalogError as exc:
             log.warning("Gaia unavailable: %s", exc)
+            self.note_outside_failure("gaia", "the comparison-star magnitudes and the identity check", exc)
             return {"status": "unavailable", "reason": str(exc)}, {"status": "unverified", "reason": "Gaia unavailable"}, []
         if len(rows) < 8:
             reason = f"only {len(rows)} Gaia sources in the field"
