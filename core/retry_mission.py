@@ -12,7 +12,9 @@ When Gaia, VizieR, Horizons or the forecast could not be reached, the mission re
 
 What a retry never does: touch the telescope (it is given none, and any use of one raises), re-take frames,
 send a file, or run by itself.  A retry that fails again keeps the waiting state and records the new error.
-A step that needs the mount is not in :data:`core.outside_calls.RETRYABLE_STEPS`, so it is refused.
+So does a bug in the plugin, and a failure while the files are being written: the old upload files stay until
+the new ones are on disk.  A step that needs the mount is not in :data:`core.outside_calls.RETRYABLE_STEPS`,
+so it is refused.
 """
 
 from __future__ import annotations
@@ -77,20 +79,30 @@ def _night_from_log(db: Database, mission_id: str) -> str | None:
     return None
 
 
-def _remove_stale_files(state: dict[str, Any], results_dir: Path) -> None:
-    """Delete the upload files the earlier run wrote, so a file that changed status does not leave its old name behind.
+def _file_names(records: list[dict[str, Any]]) -> list[str]:
+    names: list[str] = []
+    for rec in records:
+        for name in [rec.get("file"), *(rec.get("attachments") or [])]:
+            if name:
+                names.append(Path(str(name)).name)
+    return names
 
-    Only files named in the earlier manifest records, inside the results folder, are removed.
+
+def _remove_stale_files(old: list[dict[str, Any]], new: list[dict[str, Any]], results_dir: Path) -> None:
+    """Delete upload files the earlier run wrote that the new run did not.
+
+    Called only after the new files are on disk, so a file that changed status does not leave its old name
+    behind, and a rewrite that fails does not take the old file with it.  Only names from the earlier
+    manifest, inside the results folder, are removed.
     """
     root = results_dir.resolve()
-    for rec in state.get("submissions") or []:
-        names = [rec.get("file"), *(rec.get("attachments") or [])]
-        for name in names:
-            if not name:
-                continue
-            path = (results_dir / Path(str(name)).name).resolve()
-            if path.parent == root and path.is_file():
-                path.unlink()
+    keep = set(_file_names(new))
+    for name in _file_names(old):
+        if name in keep:
+            continue
+        path = (results_dir / name).resolve()
+        if path.parent == root and path.is_file():
+            path.unlink()
 
 
 def retry_mission(
@@ -186,7 +198,7 @@ def _retry_cross_references(
     observations = [dict(o) for o in state.get("observations") or []]
     by_id = {o.get("observation_id"): o for o in observations}
     errors = list(state.get("errors") or [])
-    finished_targets: list[str] = []
+    finished: list[tuple[Any, str]] = []
     for wait in waits:
         rec = by_id.get(wait.get("observation_id"))
         if rec is None:
@@ -196,15 +208,19 @@ def _retry_cross_references(
             continue
         target = rec["target"]
         xref, failures, error = graph.run_cross_reference(rt, rec["findings"], target)
-        graph.record_outside_calls(rt, mission_id, "cross_reference", wait.get("observation_id"), target["name"], failures)
+        # An empty failure list clears the wait.  A plugin bug is not an outside failure, so leave the wait
+        # where it is: the old result and the Retry button both stay.
         if failures:
+            graph.record_outside_calls(
+                rt, mission_id, "cross_reference", wait.get("observation_id"), target["name"], failures
+            )
             names = ", ".join(sorted({outside_calls.SERVICES.get(f["service"], f["service"]) for f in failures}))
             msg = f"Retried the catalogue check for {target['name']}: still waiting on {names} ({failures[0]['error'][:160]})."
             rt.db.add_log(mission_id, msg, node="cross_reference", level="WARNING", kind="retry")
             result.messages.append(msg)
             result.still_waiting += 1
             continue
-        if error is not None:  # not an outside failure: the retry itself hit a bug, so keep what was there
+        if error is not None:
             msg = f"Retried the catalogue check for {target['name']}, but it failed: {error}"
             rt.db.add_log(mission_id, msg, node="cross_reference", level="ERROR", kind="retry")
             result.messages.append(msg)
@@ -212,27 +228,47 @@ def _retry_cross_references(
             continue
         rec["crossref"] = xref
         rt.db.update_observation(wait["observation_id"], crossref=xref)
-        finished_targets.append(target["name"])
+        finished.append((wait.get("observation_id"), target["name"]))
         msg = f"Retried the catalogue check for {target['name']}: it worked. {xref.get('summary', '')}".strip()
         rt.db.add_log(mission_id, msg, node="cross_reference", kind="retry")
         result.messages.append(msg)
         result.finished += 1
-    if not finished_targets:
+    if not finished:
         return
 
     state = {**state, "observations": observations}
     night = state.get("night") or _night_from_log(rt.db, mission_id)
     if night:
         state["night"] = night
-    state["errors"] = [e for e in errors if not any(e.startswith(f"cross_reference({n})") for n in finished_targets)]
+    finished_names = [name for _obs, name in finished]
+    state["errors"] = [e for e in errors if not any(e.startswith(f"cross_reference({n})") for n in finished_names)]
     results_dir = Path(state.get("results_dir") or (rt.settings.missions_dir / mission_id / "results"))
-    _remove_stale_files(state, results_dir)
+    old_submissions = list(state.get("submissions") or [])
     # The same three steps the graph ends with, on the saved state.  The mission's own status is not changed.
-    screened = graph.screen_anomalies(rt, state)
-    state.update({k: screened[k] for k in ("anomalies", "below_threshold") if k in screened})
-    packaged = graph.package_submission(rt, state)
-    state.update({k: packaged[k] for k in ("submissions", "results_dir") if k in packaged})
-    graph.write_log(rt, state)
+    # The wait stays until the new files and the log exist.  The old files stay until then too.
+    waiting_before_clear: list[dict] = []
+    cleared = False
+    try:
+        screened = graph.screen_anomalies(rt, state)
+        state.update({k: screened[k] for k in ("anomalies", "below_threshold") if k in screened})
+        packaged = graph.package_submission(rt, state)
+        state.update({k: packaged[k] for k in ("submissions", "results_dir") if k in packaged})
+        waiting_before_clear = list((rt.db.get_mission(mission_id) or {}).get("waiting_on") or [])
+        for observation_id, target_name in finished:
+            graph.record_outside_calls(rt, mission_id, "cross_reference", observation_id, target_name, [])
+        cleared = True
+        graph.write_log(rt, state)
+    except Exception as exc:  # noqa: BLE001 - a failed rewrite must leave the mission waiting, not finished
+        if cleared:
+            rt.db.update_mission(mission_id, waiting_on=waiting_before_clear or None)
+        log.exception("Retry of %s could not rewrite its files", mission_id)
+        result.still_waiting += len(finished)
+        result.finished -= len(finished)
+        msg = f"The catalogue check worked, but the files could not be written again: {exc}"
+        rt.db.add_log(mission_id, msg, node="cross_reference", level="ERROR", kind="retry")
+        result.messages.append(msg)
+        return
+    _remove_stale_files(old_submissions, list(state.get("submissions") or []), results_dir)
     result.rebuilt = True
     result.messages.append(
         "The upload files, the findings summary and the mission log were written again. "

@@ -164,6 +164,43 @@ test("a mission page renders without throwing", async () => {
   expect(await screen.findByRole("heading", { name: "Field B" })).toBeInTheDocument();
   expect(screen.getByText("1 candidate")).toBeInTheDocument();
   expect(screen.getByText("The plan")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+});
+
+test("a waiting mission shows Retry and the click repeats the step", async () => {
+  const calls: string[] = [];
+  const waiting = {
+    ...MISSION,
+    row: {
+      ...MISSION.row,
+      id: "m_wait",
+      state: "WAITING_ON_SERVICE",
+      waiting_on: {
+        headline: "waiting on Gaia DR3 (via VizieR)",
+        can_retry: true,
+        items: [{ sentence: "Waiting on Gaia DR3 (via VizieR) for the comparison stars." }],
+      },
+    },
+    mission: { ...MISSION.mission, id: "m_wait" },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = pathnameOf(input);
+      calls.push(`${init?.method || "GET"} ${path}`);
+      if (path === "/api/v1/shell") return ok(SHELL);
+      if (path === "/api/v1/missions/m_wait/retry") return ok({ ok: true, notice: "it worked. Nothing was sent." });
+      if (path === "/api/v1/missions/m_wait") return ok(waiting);
+      if (path === "/api/v1/missions/m_wait/frames") return ok({ frames: [] });
+      return new Response(JSON.stringify({ detail: path }), { status: 404 });
+    }),
+  );
+  renderAt("/missions/m_wait");
+  expect(await screen.findByText("waiting on Gaia DR3 (via VizieR)")).toBeInTheDocument();
+  expect(screen.getByText("Waiting on an outside service")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("it worked. Nothing was sent.")).toBeInTheDocument();
+  expect(calls).toContain("POST /api/v1/missions/m_wait/retry");
 });
 
 test("Documents shows the findings summary with its caveats and checks", async () => {

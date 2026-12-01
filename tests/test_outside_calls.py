@@ -99,6 +99,38 @@ def _db(settings) -> Database:
     return Database(settings.db_path)
 
 
+@pytest.mark.parametrize("plugin,services", [
+    ("transit_finder", {"gaia"}),
+    ("rubin_followup", {"gaia"}),
+    ("asteroid_finder", {"gaia", "horizons"}),
+])
+def test_each_plugin_names_the_outside_call_that_failed(settings, monkeypatch, plugin, services):
+    """Removing note_outside_failure from a plugin fails this: the mission never records that service."""
+    if plugin == "rubin_followup":
+        monkeypatch.setenv("ASTRONOMO_RUBIN_FRAMES", "8")
+
+    def down(self, *args, **kwargs):
+        raise CatalogError("could not resolve vizier.cfa.harvard.edu")
+
+    def horizons_down(self, catalogs, designation, epochs, target):
+        raise CatalogError("Horizons could not be reached")
+
+    monkeypatch.setattr("tools.catalogs.CatalogClient.gaia_cone", down)
+    if "horizons" in services:
+        # A simulated night answers Horizons from its own sky. Raising here is the outage the except records.
+        monkeypatch.setattr("plugins.asteroid_finder.plugin.AsteroidFinderPlugin._ephemeris", horizons_down)
+    mid = f"m_{plugin}"
+    final, _seq, _arts, _h = run_graph(settings, plugin, mid=mid, max_targets=1)
+    db = _db(settings)
+    try:
+        waiting = db.get_mission(mid)["waiting_on"]
+        assert final["status"] == "COMPLETE"
+        assert waiting and {w["service"] for w in waiting} >= services
+        assert all(w["step"] == "cross_reference" for w in waiting)
+    finally:
+        db.dispose()
+
+
 def test_a_failed_gaia_call_ends_in_a_named_waiting_state(waiting_mission):
     settings, final = waiting_mission
     assert final["status"] == "COMPLETE"  # the data is saved and the files are written: nothing was lost
@@ -132,6 +164,72 @@ def test_a_retry_that_fails_again_keeps_the_state_and_the_new_error(waiting_miss
         assert len(waiting) == 2 and all(w["attempts"] == 2 for w in waiting)
         assert any("Retried" in e["message"] and "still waiting" in e["message"] for e in db.list_logs(MID, kinds=["retry"]))
         assert all(a["status"] == "held" for a in db.list_artifacts(MID, "submission"))
+    finally:
+        db.dispose()
+
+
+def test_a_plugin_bug_on_retry_keeps_the_waiting_state(waiting_mission, monkeypatch):
+    settings, _final = waiting_mission
+
+    def boom(self, findings, catalogs, target):
+        raise RuntimeError("plugin bug")
+
+    monkeypatch.setattr("plugins.variable_stars.plugin.VariableStarsPlugin.cross_reference", boom)
+    result = retry(settings, MID)
+    assert not result.ok and result.still_waiting == 2 and result.finished == 0 and not result.rebuilt
+    db = _db(settings)
+    try:
+        waiting = db.get_mission(MID)["waiting_on"]
+        assert len(waiting) == 2 and all(w["attempts"] == 1 and w["service"] == "gaia" for w in waiting)
+        assert any("plugin bug" in e["message"] for e in db.list_logs(MID, kinds=["retry"]))
+    finally:
+        db.dispose()
+
+
+def test_a_failed_rewrite_keeps_the_wait_and_the_old_file(waiting_mission, monkeypatch):
+    settings, final = waiting_mission
+    folder = Path(final["results_dir"])
+    stale = folder / "DRAFT_keep.txt"
+    stale.write_text("keep me")
+
+    import sqlite3
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    from core.graph import AstronomoRuntime, build_graph, mission_config
+    from tools.catalogs import CatalogClient
+    from tools.weather import WeatherClient
+    from writer import LogWriter
+
+    plugin = load_plugin("variable_stars", settings)
+    runtime = AstronomoRuntime(
+        settings=settings, plugin=plugin, telescope=NoTelescope(),  # type: ignore[arg-type]
+        weather=WeatherClient(settings), catalogs=CatalogClient(settings),
+        writer=LogWriter(settings), db=_db(settings), sleep_fn=lambda _s: None,
+    )
+    conn = sqlite3.connect(settings.checkpoint_path, check_same_thread=False)
+    try:
+        app = build_graph(runtime, SqliteSaver(conn))
+        cfg = mission_config(MID)
+        subs = list((app.get_state(cfg).values or {}).get("submissions") or [])
+        subs.append({"file": stale.name, "attachments": [], "status": "draft"})
+        app.update_state(cfg, {"submissions": subs}, as_node="write_log")
+    finally:
+        conn.close()
+        runtime.db.dispose()
+
+    def explode(rt, state):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr("core.graph.package_submission", explode)
+    result = retry(settings, MID)
+    assert not result.ok and result.finished == 0 and result.still_waiting == 2 and not result.rebuilt
+    assert any("could not be written again" in m for m in result.messages)
+    assert stale.is_file() and stale.read_text() == "keep me"
+    db = _db(settings)
+    try:
+        waiting = db.get_mission(MID)["waiting_on"]
+        assert len(waiting) == 2 and all(w["attempts"] == 1 and w["service"] == "gaia" for w in waiting)
     finally:
         db.dispose()
 
@@ -207,7 +305,7 @@ def test_an_unreachable_forecast_is_named_and_a_retry_wakes_the_mission(settings
 
     with monkeypatch.context() as mp:
         mp.setattr(WeatherClient, "get_conditions", no_forecast)
-        final, _seq, _arts, _h = run_graph(settings, "variable_stars", mid="m_cloud")
+        final, _seq, _arts, _h = run_graph(settings, "variable_stars", mid="m_cloud", max_targets=1)
     db = _db(settings)
     try:
         mission = db.get_mission("m_cloud")
@@ -226,16 +324,43 @@ def test_an_unreachable_forecast_is_named_and_a_retry_wakes_the_mission(settings
     finally:
         db.dispose()
 
+    # The checkpoint may still name a later hour. Resume looks at the forecast, which answers, and the wait ends.
+    from core.graph import run_mission
+    from tests.conftest import Harness
+
+    resumed_h = Harness(settings, load_plugin("variable_stars", settings))
+    try:
+        resumed = run_mission(resumed_h.app, "m_cloud", None)
+    finally:
+        resumed_h.close()
+    db = _db(settings)
+    try:
+        mission = db.get_mission("m_cloud")
+        assert resumed["status"] == "COMPLETE" and mission["status"] == "COMPLETE"
+        assert not mission["waiting_on"]
+    finally:
+        db.dispose()
+
 
 # --------------------------------------------------------------------------- #
 # The dashboard and the command line
 # --------------------------------------------------------------------------- #
-def test_the_dashboard_offers_retry_and_runs_it(waiting_mission):
+def test_the_dashboard_offers_retry_and_runs_it(waiting_mission, monkeypatch):
     settings, _final = waiting_mission
+    import config
     from fastapi.testclient import TestClient
 
     from dashboard.api.app import create_app
 
+    # The app rebuilds settings from the environment. Keep Gaia on the simulated sky, or this test calls VizieR.
+    real_get_settings = config.get_settings
+
+    def offline_settings(**overrides):
+        overrides.setdefault("offline_services", True)
+        overrides.setdefault("mock_mode", True)
+        return real_get_settings(**overrides)
+
+    monkeypatch.setattr(config, "get_settings", offline_settings)
     client = TestClient(create_app(data_dir=settings.data_dir, serve_frontend=False))
     body = client.get(f"/api/v1/missions/{MID}").json()
     waiting = body["row"]["waiting_on"]

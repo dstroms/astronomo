@@ -539,7 +539,17 @@ def release(rt: AstronomoRuntime, state: MissionState) -> dict:
     until = state.get("deferred_until")
     clock = _mission_clock(rt, state)
     assert clock is not None
-    if until and clock.now() < parse_time(until):
+    now = clock.now()
+    # Retry writes a wake time of now onto the mission while this checkpoint may still name a later hour.
+    # A wake time that has come due wins, so the next run looks at the forecast again.
+    wake = (rt.db.get_mission(state["mission_id"]) or {}).get("wake_at")
+    try:
+        woken = parse_time(wake) if wake else None
+    except (TypeError, ValueError):
+        woken = None
+    if woken is not None and woken <= now:
+        until = None
+    if until and now < parse_time(until):
         when = parse_time(until)
         rt.db.update_mission(state["mission_id"], status=MissionStatus.SLEEP.value, wake_at=when)
         log.info("Still waiting on weather until %s", when.isoformat(timespec="seconds"))
