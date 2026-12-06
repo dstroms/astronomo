@@ -107,6 +107,18 @@ From [issue #3](https://github.com/dstroms/astronomo/issues/3). On 2026-11-13 th
 
 *Done when:* in simulation, a plan and a mission each show the direction, height and horizon check for every target, a test covers a target that crosses the saved horizon and one with no horizon saved, and the clean night's tripod was placed using it.
 
+#### Phase 2.7: Try Seestar_Alp as a device backend (a time-boxed evaluation)
+
+[Seestar_Alp](https://github.com/smart-underworld/seestar_alp) is a maintained controller for the Seestar with a telescope-free simulator, and its README describes a scheduler, plate solving, autofocus and an MCP server ([related tools](docs/notes/related-tools.md)). Astronomo's driver has two ways in: the firmware's own Alpaca server, which needs no key and is the one that works today on firmware 9.75, and a JSON-RPC transport that cannot connect to firmware 7.18 or newer, because the key-signed handshake was left out on purpose ([firmware note](docs/notes/firmware-and-authentication.md)). Seestar_Alp is the community tool that implements that handshake. This is an evaluation under [integrate before building](docs/decisions.md#integrate-before-building-own-the-chain-adopt-or-wrap-the-pieces-2026-12-06), not a decision to adopt. **It does not gate the clean night (2.3):** the firmware's Alpaca route works.
+
+- [ ] **Read how it handles what we have open,** for behaviour only (it is GPL-3.0 and no code is copied): how it keeps the scope awake, copes with firmware versions, and what it knows about the Bayer pattern and the focuser. Write what it says into the [hardware questions](docs/hardware-questions.md), labelled as read from its project and not seen on our scope.
+- [ ] **Run its simulator and point our Alpaca transport at its device server** (its README gives port 5555 by default). Write down what works unchanged and what fails: connect, slew, capture, focuser, park. Whether its Alpaca server follows the standard closely enough for our transport is not known.
+- [ ] **Decide, with reasons:** an optional backend behind the existing telescope interface; replacing our JSON-RPC transport; or leaving the driver as it is. Weigh: it needs Python 3.13 or newer where Astronomo supports 3.10; it is a second service for a new owner to run; its licence; and that it implements the handshake our driver declines. Offering it as a program the owner installs keeps the key out of this repository, but using it is still the owner's decision, as the firmware note says.
+
+*Not in scope:* a real telescope, any key or handshake code here, and copying its code.
+
+*Done when:* a dated decision is written here with what was run, in simulation, against its simulator.
+
 **Exit criteria (all required):**
 
 - [ ] A 40-frame variable-star visit has finished on a physical Seestar, supervised, with nothing assumed, on a star with a published magnitude, and the magnitude agrees within its quoted error or the disagreement is explained (2.3).

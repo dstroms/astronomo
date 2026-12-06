@@ -11,7 +11,7 @@ A README not mentioning something is weak evidence that the tool does not do it,
 | Project | What its README says it is | Licence | Starts from | Ends with |
 | --- | --- | --- | --- | --- |
 | [bandaid](https://github.com/mwcraig/bandaid) (AAVSO) | Turns a folder of Seestar FITS frames into AAVSO `.star` starlists: counts per Gaia star, per colour channel. "A temporary Smart Telescope photometry solution"; pre-alpha. | MIT | Seestar FITS frames | One `.star` file per frame and a QA manifest. No magnitudes. |
-| [Seestar_Alp](https://github.com/smart-underworld/seestar_alp) (Smart Underworld) | A standalone controller for command, control and scheduling of the Seestar S30 and S50 and their Pro variants: a web UI, a device server that exposes an ASCOM Alpaca API, a command-line tool and Python library (`ssalp`), and an MCP server (with a Claude Code plugin) so an AI assistant can point, image and schedule. Park, move to horizon, reboot and shutdown always need the user's explicit confirmation. Has a telescope-free simulator. | GPL-3.0 | A person, or an AI assistant, choosing what to point at | Images and a schedule. Photometry and AAVSO files are not described in its README. |
+| [Seestar_Alp](https://github.com/smart-underworld/seestar_alp) (Smart Underworld) | A standalone controller for command, control and scheduling of the Seestar S30 and S50 and their Pro variants: a web UI, a device server that exposes an ASCOM Alpaca API, a command-line tool and Python library (`ssalp`), and an MCP server (with a Claude Code plugin) so an AI assistant can point, image and schedule. Park, move to horizon, reboot and shutdown always need the user's explicit confirmation. Has a telescope-free simulator. The MCP server wraps the project's own client and talks to a running Seestar_Alp device server (default port 5555), not to the telescope; its tools include goto, plate solve, autofocus, stacking, the last image, schedules, polar alignment and horizon checks. Needs Python 3.13 or newer. | GPL-3.0 | A person, or an AI assistant, choosing what to point at | Images and a schedule. Photometry and AAVSO files are not described in its README. |
 | [Seestar AstroLab AAVSO](https://github.com/CosmoBehemothych/Seestar-AstroLab-AAVSO) (CosmoBehemothych) | A Windows tool that converts the Seestar's own photometry CSV into an AAVSO Extended file, with an outlier filter, a saturation check on the Seestar's reference stars, a light-curve lab (Lomb-Scargle, box least squares) and a target radar. Says it sends no images, only brightness numbers. | MIT | The Seestar app's own photometry CSV | An AAVSO Extended file for WebObs. |
 | The Seestar's own photometry (firmware) | Not a project to read. Community reports in the [AAVSO forum thread](aavso-intake-and-seestar-photometry.md#source-1-seestar-and-photometry-aavso-forum) say it picks about 15 reference stars and writes a summary CSV. Unverified. | n/a | The telescope's own stacking | A summary CSV |
 
@@ -37,6 +37,10 @@ A README not mentioning something is weak evidence that the tool does not do it,
   ([Direction](../mission.md#direction-the-main-thread-and-the-experimental-track)), what could be new is not the tool
   use. It is the judgment and its measurement: how an agent's calls compare with deterministic code on recorded nights,
   inside the bounds in this repository. That is a narrower claim than "an AI uses a telescope".
+* **Seestar_Alp is also the tool that implements the key-signed handshake** for firmware 7.18 and newer, according to the
+  sources in [the firmware note](firmware-and-authentication.md); Astronomo's driver declines to. Offering Seestar_Alp as
+  a program the owner installs would keep that key out of this repository, but using it stays the owner's decision. Whether
+  to try it as a device backend is [Phase 2.7](../../ROADMAP.md#phase-27-try-seestar_alp-as-a-device-backend-a-time-boxed-evaluation).
 * **Do not copy code from Seestar_Alp.** It is GPL-3.0 and Astronomo is Apache-2.0, so code cannot move between them
   without a licence decision. Reading it for protocol behaviour is a different matter, and should be recorded.
 * **bandaid is the AAVSO's own, and may be the route the AAVSO prefers for Seestar data**; that is not confirmed
@@ -47,7 +51,8 @@ A README not mentioning something is weak evidence that the tool does not do it,
 
 ## What was not read
 
-* Seestar_Alp's wiki, its MCP server's source and how it models the telescope. Its README alone is the source here.
+* Seestar_Alp's wiki and source, and how it models the telescope. Its main README and its MCP README are the sources
+  here (its command-line README was fetched but not read).
 * AstroLab's installer and its methods beyond the README. Its claims about "verified" reports are its own and are not
   checked.
 * SeeVar, which the [journal](../journal.md#making-the-data-usable-findings-from-the-v0381-and-and-hat-p-23-runs)
