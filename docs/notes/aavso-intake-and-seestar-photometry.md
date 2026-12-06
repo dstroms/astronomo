@@ -10,9 +10,12 @@ unanswered. Nothing here is an AAVSO statement unless it says so. Read it again 
   and the post had not been approved when this was written).
 * **Not yet asked:** a direct message to AAVSO staff (observer support or the technical contacts they publish).
 * **No official answer yet** on the points in [Open questions](#open-questions-for-the-aavso).
-* **Not found:** any announcement of a new AAVSO intake tool, new channels, or a new file format. The thread below does
-  not mention one. The belief that one is being built came from outside this thread, and it has no source yet. When a
-  source is found, add it here with its date.
+* **A package to build from, not an acceptance.** On 2026-12-06 the preferred AAVSO package was set to
+  [bandaid](https://github.com/mwcraig/bandaid) ([Phase 3.2](../../ROADMAP.md#phase-3-first-accepted-file)). Its README,
+  read the same day, says it turns a folder of Seestar FITS into an AAVSO
+  [starlist](https://github.com/AAVSO/public-utils/tree/main/schemas/starlist), that the copyright is AAVSO (2026) and
+  the licence is MIT, and that it needs Python 3.12 or newer. That is a source for the tool. It is not a statement
+  from AAVSO staff that this file is what they accept. No such statement has been found.
 
 ## Source 1: "Seestar and Photometry", AAVSO forum
 
