@@ -30,6 +30,7 @@ On this telescope the stronger case is variable-star photometry, so it comes fir
 **The experimental track (a language-model agent that uses the telescope).** The most ambitious idea here, and kept apart from the main thread so that neither slows the other.
 
 - It explores judgment under ambiguity, not scheduling a deterministic rule can already do: is this frame usable, why did a solve fail, which target is worth tonight, what a person should read first.
+- Tool use by an AI assistant on a Seestar already exists: Seestar_Alp's README describes an MCP server for it ([related tools](notes/related-tools.md)). So what could be new here is the judgment and its measurement, not the tool use.
 - It starts in replay and simulation, on recorded nights, and compares its calls with what the code did. It does not touch the mount or a file that leaves the system until [Phase 7](../ROADMAP.md#phase-7-autonomy)'s bounds exist.
 - It has its own success measure, written before it starts. **Not started: no experiment, length or measure is set yet.**
 - It gates no phase. A phase finishes on its own exit criteria.

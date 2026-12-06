@@ -133,7 +133,7 @@ Phases in order (each has numbered sub-phases and exit criteria in [ROADMAP.md](
 
 ## Documentation
 
-Start with [Connect a real Seestar](docs/connect-a-seestar.md), [Real hardware](docs/real-hardware.md) and [Configuration](docs/configuration.md). For the code, see [Architecture](docs/architecture.md), [Writing a plugin](docs/writing-a-plugin.md), [the API](docs/api.md) and [Language models](docs/models.md). For what is real and why it is built this way, see [Status](docs/status.md), [the field journal](docs/journal.md) and [Decisions](docs/decisions.md). Every page, and what each is for, is in the roadmap's [documentation map](ROADMAP.md#documentation-map).
+Start with [Connect a real Seestar](docs/connect-a-seestar.md), [Real hardware](docs/real-hardware.md) and [Configuration](docs/configuration.md). For the code, see [Architecture](docs/architecture.md), [Writing a plugin](docs/writing-a-plugin.md), [the API](docs/api.md) and [Language models](docs/models.md). For what is real and why it is built this way, see [Status](docs/status.md), [the field journal](docs/journal.md) and [Decisions](docs/decisions.md). Other Seestar tools, and where this one differs, are in [related tools](docs/notes/related-tools.md). Every page, and what each is for, is in the roadmap's [documentation map](ROADMAP.md#documentation-map).
 
 ## Contributing
 

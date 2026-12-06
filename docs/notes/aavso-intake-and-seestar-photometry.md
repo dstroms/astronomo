@@ -72,6 +72,8 @@ has been run.
 
 ### Header keys its Seestar50 profile reads, and what we write
 
+The fuller table, with every key and every reader, is [the frame contract](../architecture.md#the-frame-contract).
+
 | Read by bandaid | Written by our Alpaca writer |
 | --- | --- |
 | `DATE-OBS`, `EXPTIME`, `RA`, `DEC`, `OBJECT`, `TELESCOP` | Yes |
