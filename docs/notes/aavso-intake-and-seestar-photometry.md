@@ -41,6 +41,62 @@ no reply from either was visible when this was read.
 * A pre-upload check that flags likely-saturated targets and warns when the comparison ensemble is thin. The thread
   author is adding warnings for saturation, fewer than 3 reference stars, and offsets above 0.40 mag against AAVSO values.
 
+## Source 2: bandaid
+
+<https://github.com/mwcraig/bandaid> (documentation read 2026-12-06; installed and run once the same day). The README
+gives the copyright as AAVSO (2026) and the licence as MIT, and describes the tool as pre-alpha and "a temporary Smart
+Telescope photometry solution". A browser version is at <https://mwcraig.github.io/browser-photom/>. Two things were not
+read: the AAVSO `starlist` schema itself (the page returned no content), and the CLI and instrument reference pages
+(they returned 404). Its API reference was read instead.
+
+### What was read (from its documentation and `pyproject.toml`)
+
+* It turns a folder of Seestar FITS frames into one `.star` file per frame (an AAVSO `StarListSet`), with a `StarList`
+  for each of `TR`, `TG`, `TB` and `L4`, and writes a `qa_manifest.csv`.
+* Each star carries `x`, `y`, `ra`, `dec`, `tot_count`, `count_err`, `bkgd_count` and `peak_count`. There are no
+  magnitudes.
+* Photometry is forced at Gaia catalogue positions, not at sources found in the image. It solves a coordinate system
+  for every frame from a few stars, uses a neural centroiding model for bright stars, and fits a plane to place the
+  faint ones.
+* Its Seestar50 profile marks stars whose brightest pixel the firmware overwrote ("core-replaced", said to cost about
+  0.3 mag) and drops them from every filter. That is the kind of failure Source 1 describes.
+* It needs Python 3.12 or newer, pins a fork of one dependency and a schema package from git, and downloads its model
+  weights from HuggingFace on first use. It also queries Gaia over the network.
+
+### What was run (2026-12-06, simulated frames only)
+
+The detail is in [the journal](../journal.md#2026-12-06-bandaid-tried-on-simulated-frames-desk-run-no-sky). In short: it
+installs, it refuses our simulated header until told `--instrument Seestar50`, it then stops on the missing `CREATOR`
+header key, and with test header values added it solves 0 of 22 simulated frames, as it should. No real Seestar frame
+has been run.
+
+### Header keys its Seestar50 profile reads, and what we write
+
+| Read by bandaid | Written by our Alpaca writer |
+| --- | --- |
+| `DATE-OBS`, `EXPTIME`, `RA`, `DEC`, `OBJECT`, `TELESCOP` | Yes |
+| `INSTRUME` (auto-detect needs "Seestar S50" in it) | Yes, but it holds the camera's name; whether it matches is unchecked on a real capture |
+| `CREATOR`, `PROGRAM`, `BAYERPAT`, `SITELAT`, `SITELONG`, `STACKCNT`, `FILTER` | No |
+| `AIRMASS` | No (the profile derives it when it is absent) |
+
+Only `CREATOR` is confirmed to stop a run. The Alpaca writer writes `INSTRUME` and `TELESCOP` only when the telescope
+reported a name, and says in the frame itself "No filter claimed". The simulated writer (`tools/mock_sky.py`) does
+write `FILTER`, but not `CREATOR`, `PROGRAM`, `BAYERPAT`, `SITELAT`, `SITELONG` or `STACKCNT`, and writes
+`INSTRUME = "Synthetic IMX462"`. A test that the writers carry exactly the keys it reads is in the
+[Phase 3.2](../../ROADMAP.md#phase-3-first-accepted-file) plan.
+
+### Three ways to use it (evaluated 2026-12-06, from documentation and our code, before the run)
+
+1. **Run it as a second package.** The plugin calls the `bandaid` command in its own Python 3.12 environment and adds
+   the output folder beside the Extended file. Smallest change, and our reduction is untouched.
+2. **Use its counts for our magnitude.** Larger: our reduction, the findings table and the retry logic would read its
+   output. It buys the saturation and core-replaced handling, and needs the Python 3.12 question settled.
+3. **Write the `.star` format ourselves.** Not planned. We do not measure thousands of Gaia stars per frame, so the
+   file would be much thinner than its own, and we would be re-deriving a tool the AAVSO maintains.
+
+None of this is an AAVSO statement that it accepts a `.star` file, or wants per-frame counts instead of a person's
+one-line report. See [Open questions](#open-questions-for-the-aavso), and add that one.
+
 ## What this means for Astronomo
 
 These are observations about our own code, to be checked, not conclusions.
@@ -71,9 +127,15 @@ None of these have an AAVSO answer yet. They are written so they can be sent as 
    route for now? Is a different format or intake planned, and if so, when will it be published?
 5. How does the AAVSO regard a tool that prepares files for a person to review and submit, with the person
    responsible for each upload?
+6. Does the AAVSO want the per-frame `.star` files that [bandaid](#source-2-bandaid) writes (counts per Gaia star),
+   instead of or beside an Extended report with a magnitude? Is bandaid the intended route for Seestar data, and is it
+   stable, or "temporary" as its README says? What is the intake for `.star` files, if any?
 
 ## Next steps
 
 * Wait for a reply in the thread, and decide when to ask staff directly.
 * If an AAVSO source says a new intake or format is coming, record it above, with its date.
 * Re-read the thread when it changes. It is a moving target.
+* Run bandaid by hand on real Seestar frames and record the result in the journal (Phase 3.2, step 1). Until then, the
+  Source 2 section is an account of documentation and of one run on simulated frames.
+* Send question 6 above with the others when staff are asked directly.
