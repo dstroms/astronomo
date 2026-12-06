@@ -19,6 +19,27 @@ On this telescope the stronger case is variable-star photometry, so it comes fir
 5. **Open.** Free to use, with a plugin interface so other telescopes and other science cases can join. The Seestar S50 comes first.
 6. **No claim beyond the data.** No discovery claims.
 
+## Direction: the main thread and the experimental track
+
+*Drafted 2026-12-06 from a discussion of what this project is for. The owner reviews and changes it; it is not a plan until the roadmap says so.*
+
+**The main thread.** A Seestar owner's measurements, from the telescope to a file a network accepts, with a person in charge of what is sent. Everything in [Phases 2 and 3](../ROADMAP.md#phase-2-first-clean-night) serves it, and the first test is level B: one real file accepted by the AAVSO. It comes first because it is the most important result the project can show, and the other goals below rest on it: a pipeline whose data are not trusted is not worth teaching, adopting or automating.
+
+**Who it is for, in order.** First, its author, who runs the telescope and wants an observatory that does real work. Then other Seestar owners who want their data to count, which is the adoption ladder below (R1 is the first person other than the author to run it). The way to find those owners is to show them data, not to describe the plan.
+
+**The experimental track (a language-model agent that uses the telescope).** The most ambitious idea here, and kept apart from the main thread so that neither slows the other.
+
+- It explores judgment under ambiguity, not scheduling a deterministic rule can already do: is this frame usable, why did a solve fail, which target is worth tonight, what a person should read first.
+- It starts in replay and simulation, on recorded nights, and compares its calls with what the code did. It does not touch the mount or a file that leaves the system until [Phase 7](../ROADMAP.md#phase-7-autonomy)'s bounds exist.
+- It has its own success measure, written before it starts. **Not started: no experiment, length or measure is set yet.**
+- It gates no phase. A phase finishes on its own exit criteria.
+
+**How much evidence a change needs depends on what it can break.** The mount, the safety interlocks, and anything that leaves the system (an upload file, a claim) are held to the conservative bar the rest of this page describes. An experiment on recorded data, where a wrong answer costs nothing, is allowed to move quickly and be rough, and says so.
+
+**Show, then ask.** The AAVSO is more likely to react to data than to questions. So the order is an Extended file through the route that exists today, results posted with their uncertainty and failure modes and the method said openly (a tool prepared the file, a person reviewed it), and then questions to the AAVSO ([Phase 3.2](../ROADMAP.md#phase-32-find-out-what-the-aavso-wants-then-meet-it)).
+
+**Education is a product of the main thread, not a separate project.** Each night's findings, mission log and runbook, and each real night written up in the [journal](journal.md), are how an owner learns to run their own observatory.
+
 **How we will know.** Two ladders, one for our own telescope and one for adoption. They are targets, to be replaced by measured numbers.
 
 |     | Own telescope                                                                          | Adoption                                                                                                       |
