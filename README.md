@@ -5,11 +5,10 @@
 
 Astronomo is a free, open-source, auditable pipeline for a **Seestar S50 Pro owner who wants their measurements to count**. It runs the telescope under supervision, end to end: **fetch a network's targets → check weather → observe → reduce → cross-reference → prepare upload files → screen for anomalies → keep a mission log**. Every night ends with a findings summary and a log that say what was measured, how, and how sure the number is, so it is also a way to learn how a small observatory is run. A person reviews every file and sends it; **Astronomo never sends anything itself**.
 
-**The main thread, what is built, and what is experimental.**
+**The main thread, and what is built.**
 
 - **The thread to follow:** one real variable-star file, from a real night, accepted by the AAVSO and sent by a person ([Phase 3](ROADMAP.md#phase-3-first-accepted-file)). Everything in the plan up to the transit phase serves it.
 - **Built and seen on a real Seestar:** two short supervised variable-star visits whose magnitudes agree with Gaia within their quoted errors. The rest runs in simulation and in tests. [Status](docs/status.md) is the stage-by-stage list.
-- **Experimental and later:** a language model that proposes and judges within bounds ([Phase 7](ROADMAP.md#phase-7-autonomy)). Today the model is optional, off by default, writes one rationale shown on the dashboard, and decides nothing about safety or what is sent. Safety interlocks stay in code. The experiment is described under [Direction](docs/mission.md#direction-the-main-thread-and-the-experimental-track).
 
 The core is **domain-agnostic** (mission state, weather gating, hardware, telemetry, upload files) and a science case is a *plugin* ([Plugins](#plugins)). Only the variable-star plugin has been on a real sky.
 
