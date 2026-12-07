@@ -8,6 +8,20 @@ Everything here was moved out of the roadmap and the first-clean-night runbook o
 
 Newest first is the rule for new entries. The entries below were written as one running account, oldest first, and are left that way.
 
+### 2026-12-06: bandaid tried on simulated frames (desk run, no sky)
+
+No sky and no real frames. The aim was to find out how close our frames are to what [bandaid](https://github.com/mwcraig/bandaid), the AAVSO's Seestar photometry tool, expects, before any code is written for it ([Phase 3.2](../ROADMAP.md#phase-3-first-accepted-file)). Run on the development computer, in `/tmp`, with nothing written into the repository.
+
+- **Install:** a clean Python 3.12.7 environment, from git, about 163 s: bandaid 0.1.dev1017, eloy 0.0.12b0, twirl 0.6.0, photutils 3.1.1, numpy 2.5.5, astropy 7.2.4 and `aavso-starlist-schema` 0.1.dev73. It reported a numpy backend for its centroiding model ("jax/flax not installed"); how much slower that is, we did not measure.
+- **Frames used:** the 22 simulated frames of one visit (`01_V1234_Lac_sim`, `INSTRUME = "Synthetic IMX462"`), copied out of the repository. No real Seestar frames are on this computer: every set under `data/missions` is simulated or archive CCD data. The 2026-11-18 Hat-P-23 frames are somewhere else.
+- **Run 1, auto-detect:** refused. No instrument profile matched `INSTRUME = "Synthetic IMX462"`. Its message names the fix, `--instrument Seestar50`. It reached HuggingFace for its weights before failing, so that download works from this network.
+- **Run 2, `--instrument Seestar50`:** failed on the first frame: `could not read header keyword 'CREATOR' for 'tel_manufac'`.
+- **Run 3, the missing keys added to copies of the frames:** it got through the header, queried Gaia (2,909 catalogue stars within 0.67 degrees of the header pointing) and tried to solve each frame. Every solve was rejected as a wrong scale: the two frames whose messages were read (21 and 22) solved at 13.4 and 13.7 arcsec/pixel against the 2.38 it expects. Result: 0 of 22 frames photometered, and a `qa_manifest.csv` listing why. Each frame took about 0.3 s to fail. This is expected for synthetic stars and says nothing about real ones.
+- **The header values added in run 3 were made up** (`CREATOR`, `PROGRAM`, `BAYERPAT=RGGB`, a latitude and longitude, `STACKCNT=1`, `FILTER`). They were only there to see how far the run would go. Do not read them as what a Seestar writes. Because they were all added at once, this run does not say which of them bandaid requires; only `CREATOR` is confirmed.
+- **What its Seestar50 profile reads from a header:** `AIRMASS`, `DATE-OBS`, `SITELAT`, `SITELONG`, `FILTER`, `EXPTIME`, `CREATOR`, `INSTRUME`, `PROGRAM`, `BAYERPAT`, `DEC`, `RA`, `STACKCNT`, `OBJECT` and `TELESCOP`. It sets the pixel scale to 2.376 arcsec/pixel, the Bayer offsets to 0, the row order to top-down, and the per-channel gain to `TR` 0.046, `TG` 0.076, `TB` 0.078 e-/ADU. Our Alpaca writer writes `OBJECT`, `RA`, `DEC`, `EXPTIME`, `DATE-OBS` and `TELESCOP`, and also `INSTRUME` with the camera's name, which may not contain "Seestar S50" (not checked on a real capture). It does not write the other seven.
+- **Worth checking on real frames:** it rejects a solve more than 0.5% off 2.376 arcsec/pixel, and our own Astrometry.net solve of the 2026-11-15 frames measured 2.24 arcsec/pixel (in the 2026-11-20 entry just below, in the account of the first saved plan). If real frames really solve at 2.24, bandaid may reject them.
+- **What would settle it:** bandaid run by hand on a real folder, twice: once on the frames as the Alpaca writer saved them, and once with the missing keys added. The plan, the tests and the decision points are in [Phase 3.2](../ROADMAP.md#phase-3-first-accepted-file). What was read about bandaid, as against what was run, and the three ways to use it are in [the intake note](notes/aavso-intake-and-seestar-photometry.md#source-2-bandaid).
+
 ### 2026-11-20: the telescope on the home network (bench only, no frames)
 
 No sky, no frames. The aim was to be on the internet and reach the telescope at the same time.
