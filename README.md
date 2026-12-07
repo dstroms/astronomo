@@ -1,7 +1,7 @@
 # 🔭 Astronomo
 
 > **Mission.** Help amateur astronomers contribute meaningfully to real science.
-> See [the mission and how we will know](docs/mission.md).
+> See [the mission and direction](docs/mission.md).
 
 Astronomo is a free, open-source, auditable pipeline for a **Seestar S50 Pro owner who wants their measurements to count**. It runs the telescope under supervision, end to end: **fetch a network's targets → check weather → observe → reduce → cross-reference → prepare upload files → screen for anomalies → keep a mission log**. Every night ends with a findings summary and a log that say what was measured, how, and how sure the number is, so it is also a way to learn how a small observatory is run. A person reviews every file and sends it; **Astronomo never sends anything itself**.
 

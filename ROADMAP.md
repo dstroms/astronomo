@@ -22,7 +22,7 @@ Transits are [Phase 6](#phase-6-transits). Nothing before it needs one.
 
 ## Mission
 
-**Help amateur astronomers contribute meaningfully to real science.** The principles, the two "how we will know" ladders (our own telescope and adoption) and the north-star goal are in [mission](docs/mission.md). The levels named below (Visit, A, B, C, D) are defined in [the concrete goal](docs/mission.md#the-concrete-goal-what-astronomo-can-meaningfully-contribute).
+**Help amateur astronomers contribute meaningfully to real science.** The principles, the direction and the north-star goal are in [mission](docs/mission.md). The levels named below (Visit, A, B, C, D) are defined in [the concrete goal](docs/mission.md#the-concrete-goal-what-astronomo-can-meaningfully-contribute).
 
 ## Phases
 
@@ -187,6 +187,12 @@ The AAVSO Extended file is the format Astronomo writes today, because it is the 
 
 *Done when:* a decision is written here, with the reason.
 
+**Targets and decision rules (moved here from the mission page, 2026-12-07).**
+
+- *Later target:* at least 90 % of upload files pass the destination's own validator on the first try (the formats are only checked against the published specification today).
+- *Decision rule:* if the variable-star magnitudes are systematically wrong and cannot be fixed (frames that are not linear, a floor larger than the quoted error), do not scale that case and say so in the README.
+- *Decision rule:* if a network will not take S50 data, the goal for that network is dropped and the file format is kept for others.
+
 **Exit criteria (all required):**
 
 - [ ] What the AAVSO accepts today, and what it has said about its new intake, is written down with sources and dates, and the AAVSO has been asked directly (3.2).
@@ -287,6 +293,14 @@ Today a person reads the Opportunities tab, picks a window, saves it as a plan a
 **Why later:** a dip of 1 to 2 % is about the size of the noise on a 10-minute stack at V 11 to 12, a transit needs about four hours of tracking on an alt-az mount, and its timing error is not measured yet (the Opportunities page assumes 3 minutes). The variable-star visit is shorter and the signal is far larger, so it goes first. Nothing in Phases 1 to 5 needs a transit.
 
 **Done (simulation):** the transit plugin with differential photometry, field-rotation correction, an AAVSO Exoplanet writer (`Rnflux`), the Opportunities transit lists with a first-light preset and a seven-day cloud forecast per window, and the staleness ranking from ExoClock, Exoplanet Watch and the NASA TTV flag (all fetched live; ExoClock 776 of 776 planets on 2026-11-14). Plugin page: [transit](docs/plugins/transit.md).
+
+**Targets and decision rules (moved here from the mission page, 2026-12-07).** These are targets, not measurements, to be replaced after the first real nights.
+
+- *Timing error:* over all transit timings, the pull `(measured - published ephemeris) / quoted sigma` has a median magnitude of about 1 or less and an RMS of about 1.
+- *Useful targets:* at least 75 % of attempted observations are on planets in the top quarter of the staleness ranking, built into short O-C series on a handful of planets rather than scattered points.
+- *Yield:* about 20 accepted timings in the first 12 months after level A, a stretch of about 40. That is **tens of good timings a year**, comparable with a dedicated amateur using a small telescope. A single timing from an S50 is unlikely to detect a transit-timing variation on its own.
+- *Decision rule:* if level A shows a systematic timing error above about 5 minutes that cannot be fixed (field rotation, no flat frames, the S50's own timing), do not scale up transits and say so in the README. The variable-star case does not depend on that result.
+- *Decision rule:* if the pull RMS is clearly above 1 and cannot be explained, the quoted timing errors are fixed or the file is not offered, whatever the yield.
 
 #### Phase 6.1: Observe a known transit (level A)
 
@@ -470,7 +484,7 @@ Every document is listed here, with what it is for and where it connects to this
 | [docs/api.md](docs/api.md)                                                             | Versioned HTTP API (`/api/v1`): the contract for any frontend                                                            | [Architecture evaluation](docs/decisions.md#architecture-evaluation-astronomo)                                                                           |
 | [docs/status.md](docs/status.md)                                                       | What is real on a real telescope and what is not yet, and the eight-stage loop as it stands today                        | [Now](#now)                                                                                                                                              |
 | [docs/journal.md](docs/journal.md)                                                     | Field journal: what happened on each real night, what was found, and the detailed notes behind the old task lists        | [Phases](#phases)                                                                                                                                        |
-| [docs/mission.md](docs/mission.md)                                                     | What Astronomo is for, what it holds itself to, the two "how we will know" ladders, and the north-star goal              | [Mission](#mission)                                                                                                                                      |
+| [docs/mission.md](docs/mission.md)                                                     | What Astronomo is for, what it holds itself to, the direction, the north-star goal and the levels used here               | [Mission](#mission)                                                                                                                                      |
 | [docs/dashboard.md](docs/dashboard.md)                                                 | The dashboard's pages and design rules (colour, type, charts), and what is still open                                    | [Phase 1.5](docs/journal.md#phase-1-public-release-as-completed-2026-11-21): replaced the old design package                                                                                    |
 | [docs/decisions.md](docs/decisions.md)                                                 | Why it is built this way (participation over discovery, a deterministic graph) and the architecture strengths and gaps   | [Phase 7](#phase-7-autonomy)                                                                                                                             |
 | [docs/models.md](docs/models.md)                                                       | Choosing a language model, cost controls, the data firewall                                                              | [Phase 7](#phase-7-autonomy)                                                                                                                             |
