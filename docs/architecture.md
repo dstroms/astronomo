@@ -178,6 +178,39 @@ runs `python main.py --from-plan`. Nothing in `dashboard/` talks to the telescop
 `frontend/` is the source of that React client. It lives in this repository for now; it may move to its
 own repo. If `frontend/dist` is missing, `python -m dashboard.api` is still the API.
 
+## The frame contract
+
+The frames on disk are the interface between capture and science. Whatever writes them (the real telescope over Alpaca, the
+simulator, an archive adapter) and whatever reads them (the reduction here, [bandaid](https://github.com/mwcraig/bandaid), a person's own tool)
+meet at the FITS header. *Drafted 2026-12-06 from the code and from the first bandaid run; no test enforces it yet. A test that
+the writers carry the keys readers need is planned in [Phase 3.2](../ROADMAP.md#phase-32-find-out-what-the-aavso-wants-then-meet-it).*
+
+| Key | Alpaca writer (`tools/seestar_alpaca.py`) | Simulator (`tools/mock_sky.py`) | Read by Astronomo | Read by bandaid's Seestar50 profile |
+| --- | --- | --- | --- | --- |
+| `DATE-OBS` | UTC exposure start; `TIMESRC` says where it came from (unconfirmed accuracy) | yes | yes (spacing is assumed if absent) | yes |
+| `EXPTIME` | yes | yes | yes (`EXPOSURE` as a fallback, 10 s if neither) | yes |
+| `RA`, `DEC` | the **target's** position, not where the telescope pointed | yes | yes: the start of the plate solve | yes: it selects the Gaia stars to solve against (a pool within 0.67 degrees of this pointing, in the 2026-12-06 run) |
+| `OBJECT` | yes | yes | yes | yes |
+| `PIXSCALE` | the nominal scale for the frame size | yes | yes (nominal if absent) | its own profile fixes 2.376 arcsec/pixel and rejects a solve more than 0.5% off |
+| `INSTRUME` | the camera's name, when the telescope reports one | `Synthetic IMX462` | the transit plugin's 2x2 averaging applies only if it contains "seestar" and `BAYERPAT` is absent | auto-detection needs "Seestar S50" in it |
+| `TELESCOP` | the telescope's name, when reported | `Seestar S50 (MOCK)` | no | yes |
+| `BAYERPAT` | not written (unconfirmed, [row 19](hardware-questions.md)) | not written | yes, if present | yes |
+| `CREATOR`, `PROGRAM`, `SITELAT`, `SITELONG`, `STACKCNT` | not written | not written | no | yes (`CREATOR` is confirmed required; the rest are not yet known to be) |
+| `FILTER` | not written ("No filter claimed") | yes | no | yes |
+| `TARGRA`, `TARGDEC` | added by the setup check to the frame it solves; `RA` and `DEC` are left as commanded | n/a | yes: where the target is on the chip | no |
+| Sky coordinates (`CTYPE`, `CRVAL`, `CD`) | not written by the capture; the setup check adds a local plate solution to the frame it solves | yes | yes, where present | solves its own, for every frame |
+
+What this shows, and the risks to check on a real run:
+
+- **`INSTRUME` serves two readers with different needs.** What a real Seestar's Alpaca camera reports has not been recorded here.
+  Both our averaging rule and bandaid's auto-detection depend on it containing "seestar".
+- **`RA` and `DEC` are the target, not the frame centre.** Before a pointing correction the target was 56 to 161 arcmin off the
+  chip on 2026-11-18, and after one it was about 5 to 15 arcmin from the centre ([journal](journal.md)). A reader that treats the
+  header as the pointing, as bandaid does, may select the wrong stars for frames that started off target.
+- **`BAYERPAT` is unconfirmed.** Write it only from a real Seestar-app file, never from a guess.
+- **Adding a key is safe for existing readers; changing one is not.** Changing what `RA` or `DATE-OBS` hold would need every
+  reader checked.
+
 ## What a mission produces
 
 A mission ends with one folder a person opens, `missions/<id>/results/` (the frames stay beside it in `frames/`):
