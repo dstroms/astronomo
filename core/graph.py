@@ -83,6 +83,7 @@ from core.archive import ArchiveError
 from core.base_plugin import BaseExperimentPlugin
 from core.clock import Clock, ReplayClock, SystemClock, clock_from_state, parse_time
 from core.digest import scalars_only, short
+from core.drift import DriftGuard, follow_drift
 from core.frame_watch import FrameWatcher, format_row, save_stats
 from core.llm import LLM_ERRORS, LLMClient, LLMResponse
 from core import findings as findings_page
@@ -651,6 +652,7 @@ def execute_observation(rt: AstronomoRuntime, state: MissionState) -> dict:
             focus_result = autofocus_step(rt, state, target, plan)
 
     watcher = FrameWatcher(warn_fraction=rt.settings.frame_watch_warn_fraction) if rt.settings.frame_watch_active else None
+    guard = DriftGuard.from_settings(rt.settings) if watcher is not None else None  # follows what the watch measures
     recentre_allowed = True  # off once the corrections are used up: a target on the chip is then accepted where it is
 
     def after_frame(index: int, path: str) -> None:
@@ -664,7 +666,10 @@ def execute_observation(rt: AstronomoRuntime, state: MissionState) -> dict:
                 log.warning("Telescope plate solve unavailable: %s", exc)
             report = _first_frame_checks(rt, state, target, path, scene, solved, recentre_allowed=recentre_allowed)
         if watcher is not None:
-            _watch_frame(rt, state, watcher, index, path, int(plan["count"]))
+            drift = None
+            if guard is not None and not _is_archive(state):
+                drift = lambda row: follow_drift(rt, state, target, guard, watcher, row, index, path, scene=scene)  # noqa: E731
+            _watch_frame(rt, state, watcher, index, path, int(plan["count"]), drift=drift)
 
     try:
         with rt.telescope:
@@ -721,11 +726,15 @@ def execute_observation(rt: AstronomoRuntime, state: MissionState) -> dict:
     return update
 
 
-def _watch_frame(rt: AstronomoRuntime, state: MissionState, watcher: FrameWatcher, index: int, path: str, total: int) -> None:
+def _watch_frame(
+    rt: AstronomoRuntime, state: MissionState, watcher: FrameWatcher, index: int, path: str, total: int, *,
+    drift: Callable[[dict], Any] | None = None,
+) -> None:
     """Measure the frame just saved, say so in the console and the mission log, and refresh what the dashboard shows.
 
-    Runs between two exposures, so it is quick (about 2 s) and can never raise: a failure here is a log line, not a
-    lost night.
+    Runs between two exposures, so it is quick (about 2 s).  A failure here is a log line, not a lost night.  A stop
+    request is passed on.  ``drift(row)``, when given, runs once the frame's line is logged: it may slew the mount
+    back (:func:`core.drift.follow_drift`), and marks the row if it did.
     """
     mission_dir = rt.settings.missions_dir / state["mission_id"]
     try:
@@ -736,8 +745,12 @@ def _watch_frame(rt: AstronomoRuntime, state: MissionState, watcher: FrameWatche
         for warning in row.get("warnings", []):
             log.warning("Frame watch: frame %d: %s", index + 1, warning)
             rt.db.add_log(state["mission_id"], f"Frame {index + 1}: {warning}", node="execute_observation", kind="frame_stats", level="WARNING")
+        if drift is not None:
+            drift(row)
         save_stats(watcher.rows, mission_dir)
         setup_checks.save_first_frame_view(path, mission_dir, setup_checks.LATEST_NAME)
+    except StopRequested:
+        raise
     except Exception as exc:  # noqa: BLE001 - the watch is advice; the exposures matter more
         log.warning("Frame watch failed on frame %d: %s", index + 1, exc)
 

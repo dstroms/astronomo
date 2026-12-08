@@ -2,6 +2,7 @@ import contextlib
 import copy
 import inspect
 import os
+import shutil
 import sqlite3
 from dataclasses import replace
 
@@ -26,6 +27,18 @@ def _offline(url, params, timeout):
     from core import networks
 
     raise networks.NetworkError(f"GET {url} blocked: tests never use the network")
+
+
+@pytest.fixture(autouse=True)
+def _no_local_plate_solver(monkeypatch):
+    """No test runs the developer's own ``solve-field``: simulated frames are not real sky, and each try costs up to 35 s.
+
+    A test of the solver wrapper patches ``tools.plate_solve.shutil.which`` (or ``solve_frame``) itself.
+    """
+    from tools import plate_solve
+
+    real_which = shutil.which
+    monkeypatch.setattr(plate_solve.shutil, "which", lambda name, *a, **k: None if name == "solve-field" else real_which(name, *a, **k))
 
 
 @pytest.fixture(autouse=True)

@@ -72,6 +72,15 @@ class FrameWatcher:
         self.rows.append(row)
         return row
 
+    def expect_reference(self) -> None:
+        """The mount was slewed to put the field back: look for the stars near where frame 1 had them, not where they were last.
+
+        Without this the next frame would be searched around the drifted positions, and a slew back that is bigger than
+        the search window would lose every followed star.
+        """
+        if self._ref_xy is not None:
+            self._xy = self._ref_xy.copy()
+
     def _measure(self, index: int, path: str, row: dict[str, Any]) -> None:
         raw, _header = load_image(path)
         image = average_2x2(raw)
@@ -192,6 +201,7 @@ def format_row(row: dict[str, Any], total: int | None = None) -> str:
         + (f" (spread {spread:.0%})" if spread is not None else "")
         + f", sky {_n(row.get('sky_rel'), '.2f')}, FWHM {_n(row.get('fwhm_px'), '.1f')} px, "
         f"drift ({row['dx_px']:+.0f}, {row['dy_px']:+.0f}) px, {row.get('n_followed')} stars followed [{row['took_s']} s]"
+        + (" [re-centred]" if row.get("recentred") else "")
     )
 
 

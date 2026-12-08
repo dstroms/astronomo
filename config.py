@@ -249,6 +249,16 @@ FOCUS_TARGET_FWHM_PX: float = _env_float("FOCUS_TARGET_FWHM_PX", 0.0)
 FRAME_WATCH: bool = _env_bool("FRAME_WATCH", True)
 FRAME_WATCH_IN_SIMULATION: bool = _env_bool("FRAME_WATCH_IN_SIMULATION", False)
 FRAME_WATCH_WARN_FRACTION: float = _env_float("FRAME_WATCH_WARN_FRACTION", 0.20)
+# Keeping the field on the target through a sequence (core/drift.py).  The watch measures how far the stars have moved
+# since frame 1; past this many pixels (about 5.6 arcmin at 2.24 arcsec/px) the frame is solved and the mount is slewed
+# back to the target, between two exposures.  0 = never.  It needs the watch, so it runs where the watch runs.  The 40-frame
+# night on NSV 15465 drifted 20 to 40 px a frame until 22 frames would not register (issue 19).  Not yet tried on the
+# telescope: a slew is as accurate as the mount's goto (1.4 arcmin after a correction on 2026-12-07).  The threshold is
+# well above that, so a good recentre does not trigger another.  At most FIELD_RECENTRE_MAX slews per sequence, and at
+# least FIELD_RECENTRE_MIN_GAP frames between two tries.
+FIELD_RECENTRE_PX: float = _env_float("FIELD_RECENTRE_PX", 150.0)
+FIELD_RECENTRE_MAX: int = _env_int("FIELD_RECENTRE_MAX", 12)
+FIELD_RECENTRE_MIN_GAP: int = _env_int("FIELD_RECENTRE_MIN_GAP", 2)
 POINTING_WARN_ARCMIN: float = _env_float("POINTING_WARN_ARCMIN", 5.0)
 POINTING_FAIL_ARCMIN: float = _env_float("POINTING_FAIL_ARCMIN", 15.0)
 # How far from the edge the target star must sit to count as on the chip, and how many
@@ -389,6 +399,9 @@ class Settings:
     frame_watch: bool = FRAME_WATCH
     frame_watch_in_simulation: bool = FRAME_WATCH_IN_SIMULATION
     frame_watch_warn_fraction: float = FRAME_WATCH_WARN_FRACTION
+    field_recentre_px: float = FIELD_RECENTRE_PX
+    field_recentre_max: int = FIELD_RECENTRE_MAX
+    field_recentre_min_gap: int = FIELD_RECENTRE_MIN_GAP
     pointing_recentre_arcmin: float = POINTING_RECENTRE_ARCMIN
     pointing_warn_arcmin: float = POINTING_WARN_ARCMIN
     pointing_fail_arcmin: float = POINTING_FAIL_ARCMIN
