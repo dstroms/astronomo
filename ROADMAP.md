@@ -12,7 +12,7 @@ The plan: what each phase delivers, how it is built, and when it is done. **A ph
 
 **Next, in this order.**
 
-0. **What 2026-12-07 showed:** a plan must survive a failed setup check while its window is open ([#15](https://github.com/dstroms/astronomo/issues/15)); the field must stay registered through a 40-frame sequence (re-solve and recentre every few frames, not once); and the first slew misses by about 2 degrees on every real run, so the local solver is required, not optional ([journal](docs/journal.md#2026-12-07-two-40-frame-runs-on-the-sky-over-alpaca-on-the-home-network)).
+0. **What 2026-12-07 showed:** a plan must survive a failed setup check while its window is open (fixed on branch `fix-15-keep-plan-open`, [#15](https://github.com/dstroms/astronomo/issues/15)); the field must stay registered through a 40-frame sequence (re-solve and recentre every few frames, not once); and the first slew misses by about 2 degrees on every real run, so the local solver is required, not optional ([journal](docs/journal.md#2026-12-07-two-40-frame-runs-on-the-sky-over-alpaca-on-the-home-network)).
 1. [Phase 2, first clean night](#phase-2-first-clean-night): keep the telescope awake while connected (2.1), build the recipe for repeating a night (2.2), show where the telescope must point so the tripod can be placed first (2.6), then a 40-frame variable-star visit on the home network with nothing assumed (2.3).
 2. [Phase 3, first accepted file](#phase-3-first-accepted-file): retry buttons (3.1), then finding out what the AAVSO wants to receive, and meeting it with a real file (3.2).
 
