@@ -41,6 +41,34 @@ Parked questions (answered in Phase 3, not before):
 - Should different nodes be able to use different models (for example a small local model for `evaluate_data` and a larger one for `propose_mission`)? Per-node `LLM_*` overrides would be needed.
 - When a decision node's output is invalid or the model is down, the fallback is the current deterministic behaviour (priority sort, always accept). This is consistent with the existing `llm_strict` policy.
 
+### Integrate before building: own the chain, adopt or wrap the pieces (2026-12-06)
+
+*Drafted from a discussion on 2026-12-06. The owner confirms or changes it; the "lean" column is a lean, not a decision.*
+
+Question raised: after reading what other Seestar tools do ([related tools](notes/related-tools.md)), is Astronomo's value in each piece, or in the chain that joins them?
+
+**Decision (draft):** the value is the chain: targets from the networks' lists, the site and weather gate, a reduction with a true error, and a draft a person reviews. Each piece alone has an existing alternative. So Astronomo owns the chain and the parts that make it trustworthy, and adopts or wraps a piece when a maintained one fits. It does not rebuild a piece for its own sake.
+
+| Piece | Lean | Why |
+| --- | --- | --- |
+| Choosing targets from network lists, with site and weather gating | Own | The distinct part. Nothing read does it. |
+| Orchestration: missions, recovery, retries, review before anything is sent | Own | It is what makes the chain trustworthy. |
+| Honest uncertainty, findings, mission log, the package | Own | The project's standard: quoted errors must be true. |
+| Telescope control | Wrap; do not deepen | Alpaca is a standard and Seestar_Alp is a maintained controller. See [Phase 2.7](../ROADMAP.md#phase-27-try-seestar_alp-as-a-device-backend-a-time-boxed-evaluation). |
+| Photometry | Undecided | The bandaid question ([Phase 3.2](../ROADMAP.md#phase-32-find-out-what-the-aavso-wants-then-meet-it)). An adapter first, then compare, with ours as the reference. |
+| Plate solving and catalogues | Adopt | Already external tools and services. |
+| AAVSO file formats | Own the writer, follow the spec | Small, and the format belongs to the AAVSO. |
+| Simulator and replay | Own | It makes every other choice testable. |
+
+Rules that come with it:
+
+- **Before building a piece, check whether something already does it** ([related tools](notes/related-tools.md)), and say in the roadmap item why it is built here. [CONTRIBUTING](../CONTRIBUTING.md#adding-a-feature) says the same.
+- **Keep the seams thin and written down.** The first is [the frame contract](architecture.md#the-frame-contract). A device adapter, a reducer adapter and a package adapter each get a reference implementation and a test, so a piece can be swapped without touching the rest.
+- **Test the chain more than the pieces:** contract tests, a fake external tool, and failure drills (a retry, a missing tool).
+- **Do not tear out what works.** Our driver and photometry have matched Gaia on a real night. They stay as the fallback and the yardstick until a swap gives a clear benefit.
+- **Every integration needs a fallback.** An external tool can change, be missing, or need a different Python. That is why Extended stays beside a `.star` batch.
+- **Licences are checked before reliance.** Seestar_Alp is GPL-3.0 and Astronomo is Apache-2.0: no code is copied across, and whether running it as a separate program over HTTP is acceptable is to be checked.
+
 ## Architecture evaluation (astronomo)
 
 Evaluated from `astronomo/core/graph.py`, the README and the config. Short version: this is a well-built **workflow with an LLM garnish**, not an agent. That is a good fit for the hardware, but it limits what LLM benchmarking can measure. The phase for each gap is in brackets.

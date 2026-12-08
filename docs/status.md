@@ -2,7 +2,7 @@
 
 A snapshot of what Astronomo does today, what has been seen on a real telescope, and what has not. The plan is in the [roadmap](../ROADMAP.md); the night-by-night evidence is in the [field journal](journal.md). Update this page when something here changes, and keep the roadmap and the README pointing here instead of repeating it.
 
-Moved out of the roadmap on 2026-11-20 with the text unchanged, apart from the heading levels. The list of gaps below is one list: on 2026-11-21 the separate "Known limitations" list that had been moved here from the README was merged into it. **Phase numbers inside this page are the old ones** (Phases 1 to 6 before the reorganization); the mapping to the current phases is at the top of [decisions](decisions.md).
+Moved out of the roadmap on 2026-11-20 with the text unchanged, apart from the heading levels. The list of gaps below is one list: on 2026-11-21 the separate "Known limitations" list that had been moved here from the README was merged into it. **Phase numbers inside this page are the old ones** (Phases 1 to 6 before the reorganization), except in the loop table's last column, which was moved to the current numbering on 2026-12-06 using the roadmap's own table of [how the phases cover the loop](../ROADMAP.md#phases). The mapping to the current phases is at the top of [decisions](decisions.md).
 
 ## The loop, stage by stage
 
@@ -18,16 +18,16 @@ The full scientific loop is the goal. A language model is optional, off by defau
 8. **Submit** the findings through a real channel, **or rework** the experiment and go round again.
 
 
-| #   | Stage              | Today (2026-11)                                                                                                                                                                | Phase                                                          |
+| #   | Stage              | Today (2026-11)                                                                                                                                                                | Phase (current numbering) |
 | --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| 1   | Propose            | Targets come from the Pro-Am networks' lists, ranked in code (see the north star); the plugin still hard-codes the exposure plan; the model only explains them afterwards      | 3 (`propose_mission`, experiment design)                       |
-| 2   | Set up telescope   | Connect, site, slew, focus, a local plate solve, one pointing correction, gain, exposure and a finished visit have run on a real S50 Pro over Alpaca (Hat-P-23, 2026-11-18). On the scope's own Wi-Fi the computer has no internet; station mode on a home network has both (bench check 2026-11-20, not yet on the sky). No dark or flat frames, by decision | 1                                                              |
-| 3   | Run                | Two 12-frame variable-star visits finished on the telescope (plans #19 and #22). A clean 40-frame night and a transit that covers the mid-time have not | 1, 2                                                           |
-| 4   | Collect            | Alpaca downloaded the frames and wrote the FITS files for those visits (12 and 12, and 40 on the earlier wrong field). The FITS-share path is not used over Alpaca and is still untested | 1                                                              |
-| 5   | Ingest and analyze | Works on simulated and archive data. On the Hat-P-23 frames the magnitude matches Gaia G after a reanalysis; the live run on the telescope Wi-Fi could not reach Gaia | 2 (honest photometry)                                          |
-| 6   | Determine findings | Templated classifications per plugin                                                                                                                                           | 2 (claim levels)                                               |
-| 7   | Test findings      | Catalogue cross-reference only                                                                                                                                                 | 2 (SkyBoT/MPC, injection tests), 4 (confirmation observations) |
-| 8   | Submit or rework   | Upload files are prepared (AAVSO, ADES) and never sent; an anomaly is flagged in the mission log; nothing loops back                                                          | 4 (rework loop), 6 (sending, with sign-off)                    |
+| 1   | Propose            | Targets come from the Pro-Am networks' lists, ranked in code (see the north star); the plugin still hard-codes the exposure plan; the model only explains them afterwards      | 5.4 (rules, a person approves), 7.1 (a model proposing within bounds) |
+| 2   | Set up telescope   | Connect, site, slew, focus, a local plate solve, one pointing correction, gain, exposure and a finished visit have run on a real S50 Pro over Alpaca (Hat-P-23, 2026-11-18). On the scope's own Wi-Fi the computer has no internet; station mode on a home network has both (bench check 2026-11-20, not yet on the sky). No dark or flat frames, by decision | 2 |
+| 3   | Run                | Two 12-frame variable-star visits finished on the telescope (plans #19 and #22). A clean 40-frame night and a transit that covers the mid-time have not | 2 (a clean night), 5 (unattended) |
+| 4   | Collect            | Alpaca downloaded the frames and wrote the FITS files for those visits (12 and 12, and 40 on the earlier wrong field). The FITS-share path is not used over Alpaca and is still untested | 2 |
+| 5   | Ingest and analyze | Works on simulated and archive data. On the Hat-P-23 frames the magnitude matches Gaia G after a reanalysis; the live run on the telescope Wi-Fi could not reach Gaia | 4.1 (honest errors) |
+| 6   | Determine findings | Templated classifications per plugin                                                                                                                                           | 4.2 (claim levels) |
+| 7   | Test findings      | Catalogue cross-reference only                                                                                                                                                 | 4.2, 7.2 (confirmation observations); 8 (SkyBoT and the MPC, for asteroids) |
+| 8   | Submit or rework   | Upload files are prepared (AAVSO, ADES) and never sent; an anomaly is flagged in the mission log; nothing loops back                                                          | 3 (a file a network accepts), 7.2 (rework), 8.2 (sending, with sign-off) |
 
 
 ## What is real, and what is not yet (2026-11)
