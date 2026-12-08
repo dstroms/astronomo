@@ -6,12 +6,13 @@ The plan: what each phase delivers, how it is built, and when it is done. **A ph
 
 ## Now
 
-*Last updated 2026-11-29. This block is the starting point when you come back. Update it first, and keep the detail in the phases below and in the journal.*
+*Last updated 2026-12-07. This block is the starting point when you come back. Update it first, and keep the detail in the phases below and in the journal.*
 
-**Where we are.** Two short (12-frame) variable-star visits finished on a real Seestar S50 Pro on 2026-11-18 (Hat-P-23). The reanalysed magnitudes, 12.145 ± 0.057 and 12.139 ± 0.042, are inside the quoted error of Gaia G 12.162. Pointing correction, autofocus and a local plate solve have worked on the sky. On 2026-11-20 the telescope joined the home network in station mode, after the router was moved off `10.0.0.x`, and one computer reached the telescope, Open-Meteo and the Harvard VizieR mirror together. The hardware check passed. Not yet seen: a whole mission over station mode, a live AAVSO file, a transit that covers a mid-time.
+**Where we are.** Two short (12-frame) variable-star visits finished on a real Seestar S50 Pro on 2026-11-18 (Hat-P-23). The reanalysed magnitudes, 12.145 ± 0.057 and 12.139 ± 0.042, are inside the quoted error of Gaia G 12.162. Pointing correction, autofocus and a local plate solve have worked on the sky. On 2026-11-20 the telescope joined the home network in station mode, after the router was moved off `10.0.0.x`, and one computer reached the telescope, Open-Meteo and the Harvard VizieR mirror together. The hardware check passed. On 2026-12-07 two full 40-frame missions ran over Alpaca on the home network (RW Cep, then NSV 15465). Neither is usable: one lost its stars to something in the way, the other drifted so that 22 of 40 frames could not be registered ([journal](docs/journal.md#2026-12-07-two-40-frame-runs-on-the-sky-over-alpaca-on-the-home-network)). Not yet seen: a clean 40-frame night, a live AAVSO file, a transit that covers a mid-time.
 
 **Next, in this order.**
 
+0. **What 2026-12-07 showed:** a plan must survive a failed setup check while its window is open ([#15](https://github.com/dstroms/astronomo/issues/15)); the field must stay registered through a 40-frame sequence (re-solve and recentre every few frames, not once); and the first slew misses by about 2 degrees on every real run, so the local solver is required, not optional ([journal](docs/journal.md#2026-12-07-two-40-frame-runs-on-the-sky-over-alpaca-on-the-home-network)).
 1. [Phase 2, first clean night](#phase-2-first-clean-night): keep the telescope awake while connected (2.1), build the recipe for repeating a night (2.2), show where the telescope must point so the tripod can be placed first (2.6), then a 40-frame variable-star visit on the home network with nothing assumed (2.3).
 2. [Phase 3, first accepted file](#phase-3-first-accepted-file): retry buttons (3.1), then finding out what the AAVSO wants to receive, and meeting it with a real file (3.2).
 

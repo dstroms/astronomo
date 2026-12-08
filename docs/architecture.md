@@ -140,7 +140,7 @@ plugins/
 tools/
   weather.py           Open-Meteo wrapper (cloud, wind, precip, seeing *proxy*), fails safe
   telescope.py         SeestarController: real JSON-RPC over TCP, or mock FITS generator
-  catalogs.py          astroquery Horizons; Gaia DR3 cone search via the Harvard VizieR mirror
+  catalogs.py          astroquery Horizons; Gaia DR3 cone search (Harvard VizieR mirror, then the ESA archive; kept on disk)
   astrometry.py        WCS helpers, translation estimator, sun/target altitude (also vectorised), UTC <-> BJD_TDB
   upload_formats.py    pure writers for AAVSO Exoplanet, AAVSO Extended and MPC ADES files (they refuse what the spec forbids)
   imaging.py           background subtraction, star detection, frame times, green-channel extraction (shared by plugins)
