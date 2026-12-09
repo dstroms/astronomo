@@ -237,6 +237,62 @@ def test_data_taken_before_a_late_failure_still_counts_as_observed(db):
     assert status == "DONE" and "ended FAILED" in outcome
 
 
+_SETUP_ERR = "execute_observation: SetupCheckError: First-frame setup check failed -- pointing (star pattern): Gaia could not be reached"
+_LINK_ERR = "execute_observation: TelescopeError: get_device_state: socket error: timed out"
+
+
+@pytest.mark.parametrize("error, frames", [(_LINK_ERR, 0), (_SETUP_ERR, 1)])
+def test_a_mission_that_stopped_in_setup_with_the_window_open_leaves_the_plan_open(db, error, frames):
+    """#15: nothing was kept and the sky was never used, so the plan is not burned."""
+    pid = _started(db)
+    status, outcome = settle_plan(db, pid, {"status": "FAILED", "observations": [], "errors": [error]}, frames_captured=frames)
+    assert status == "PLANNED" and "Not started" in outcome and "still open" in outcome
+    plan = db.get_planned(pid)
+    assert plan["status"] == "PLANNED" and plan["outcome"] == outcome and plan["mission_id"] == "m1"
+    # and it can be started again, which clears the old outcome
+    db.create_mission("m2", PLUGIN, True, {})
+    assert db.start_planned(pid, "m2") is True
+    assert db.get_planned(pid)["outcome"] is None and db.get_planned(pid)["mission_id"] == "m2"
+
+
+def test_a_setup_failure_after_the_window_has_closed_is_still_missed(db):
+    row, _ = db.plan_observation(PLUGIN, _plan_target(start=-3.0, end=-0.5))
+    db.create_mission("m1", PLUGIN, True, {})
+    db.start_planned(row["id"], "m1")
+    status, outcome = settle_plan(db, row["id"], {"status": "FAILED", "observations": [], "errors": [_LINK_ERR]}, frames_captured=0)
+    assert status == "MISSED" and outcome.startswith("Not observed")
+
+
+def test_a_failure_after_frames_were_taken_is_still_missed(db):
+    pid = _started(db)
+    status, _ = settle_plan(db, pid, {"status": "FAILED", "observations": [], "errors": [_LINK_ERR]}, frames_captured=12)
+    assert status == "MISSED"
+
+
+def test_without_a_frame_count_a_failed_mission_settles_as_it_always_did(db):
+    pid = _started(db)
+    status, _ = settle_plan(db, pid, {"status": "FAILED", "observations": [], "errors": [_LINK_ERR]})
+    assert status == "MISSED"
+
+
+@pytest.mark.parametrize("error", ["reduce_data: ValueError: bad frames", "execute_observation: KeyError: 'x'"])
+def test_a_failure_in_a_later_step_or_of_another_kind_is_still_missed(db, error):
+    pid = _started(db)
+    status, _ = settle_plan(db, pid, {"status": "FAILED", "observations": [], "errors": [error]}, frames_captured=0)
+    assert status == "MISSED"
+
+
+def test_the_frame_count_reads_the_missions_frames_folder(settings):
+    import main
+
+    folder = settings.missions_dir / "m9" / "frames" / "01_X"
+    folder.mkdir(parents=True)
+    for name in ("frame_001.fits", "frame_002.fits", "frame_001.wcs", "frame_001-indx.xyls"):
+        (folder / name).write_bytes(b"")
+    assert main._frames_on_disk(settings, "m9") == 2
+    assert main._frames_on_disk(settings, "never-ran") == 0
+
+
 def test_a_plan_that_is_not_started_is_not_settled(db):
     row, _ = db.plan_observation(PLUGIN, _plan_target())
     assert settle_plan(db, row["id"], {"status": "COMPLETE", "observations": []}) is None
