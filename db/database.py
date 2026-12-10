@@ -395,6 +395,20 @@ class Database:
             row.status, row.outcome = status, outcome
             return True
 
+    def reopen_planned(self, planned_id: int, outcome: str) -> bool:
+        """``STARTED`` -> ``PLANNED``: the mission stopped before it kept any data and the window is still open.
+
+        ``outcome`` says what happened on the attempt, and stays on the plan until it is started again (starting
+        clears it).  ``mission_id`` is kept, so the failed mission still links to its plan.  Returns whether the plan
+        was ``STARTED``.
+        """
+        with self.session() as s:
+            row = s.get(PlannedObservation, planned_id)
+            if row is None or row.status != "STARTED":
+                return False
+            row.status, row.outcome = "PLANNED", outcome
+            return True
+
     def miss_planned(self, planned_id: int, outcome: str) -> bool:
         """``PLANNED`` -> ``MISSED`` without a mission (the window is no longer reachable).  Returns whether it was ``PLANNED``."""
         with self.session() as s:

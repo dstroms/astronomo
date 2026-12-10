@@ -99,6 +99,9 @@ class PlannedObservation(Base):
 
         PLANNED --start--> STARTED --> DONE      the mission observed it
            |                  +-----> MISSED     the mission did not (window closed, weather, a failure)
+           |                  +-----> PLANNED    it stopped in setup before any data was kept and the window is
+           |                                     still open (a connection that never worked, a check that could not
+           |                                     be made): the plan is open again, with the reason in ``outcome``
            +--window passed unstarted-> MISSED
            +--cancel-------> CANCELLED
 

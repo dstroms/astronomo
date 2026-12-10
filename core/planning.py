@@ -7,7 +7,8 @@ module is the thin, person-driven hand-off from that note to a mission:
    schedule moved (the plugin's ``recheck_planned_target``), and will the sky suit it (Sun, altitude, Moon).
 2. ``python main.py --from-plan ID`` builds the mission from the plan's target (the graph's
    ``generate_hypothesis`` reads it via ``state["plan_id"]``), links it with ``Database.start_planned`` and runs it.
-3. :func:`settle_plan` records how it ended: ``DONE`` if the target was observed, ``MISSED`` if not.
+3. :func:`settle_plan` records how it ended: ``DONE`` if the target was observed, ``MISSED`` if not, or ``PLANNED``
+   again if it stopped in setup before any data was kept and the window is still open.
 
 A finished plan is not started again. Planning that same window once more records a new plan, and that new
 plan is what ``--from-plan`` runs. Each attempt keeps its own mission.
@@ -87,11 +88,40 @@ def check_plan(plan: dict, plugin: BaseExperimentPlugin, settings: Settings, now
     return check
 
 
-def settle_plan(db: Database, plan_id: int, final: dict) -> tuple[str, str] | None:
+#: Exceptions that, raised while observing, mean the mission never got as far as using the sky: the telescope
+#: could not be reached or driven (``TelescopeError``), a first-frame check could not pass (``SetupCheckError``,
+#: for example the pointing could not be verified), or a catalogue the check needs was down (``CatalogError``).
+_SETUP_FAILURES = ("TelescopeError", "SetupCheckError", "CatalogError")
+
+
+def stopped_in_setup(final: dict, frames_captured: int | None) -> str | None:
+    """The error that stopped the mission in setup, or ``None`` if it did not stop that way.
+
+    "In setup" means: it failed while observing with one of :data:`_SETUP_FAILURES`, and it kept at most the first
+    frame (the one the first-frame checks read).  ``frames_captured`` is how many frames are on disk for the
+    mission; when it is not known (``None``) nothing counts as setup, so the plan is settled as before.
+    """
+    if frames_captured is None or frames_captured > 1 or final.get("status") != "FAILED":
+        return None
+    for err in final.get("errors") or []:
+        node, _, rest = str(err).partition(":")
+        kind = rest.partition(":")[0].strip()
+        if node.strip() == "execute_observation" and kind in _SETUP_FAILURES:
+            return str(err)
+    return None
+
+
+def settle_plan(
+    db: Database, plan_id: int, final: dict, *, frames_captured: int | None = None, now: datetime | None = None,
+) -> tuple[str, str] | None:
     """Record how the mission built from plan ``plan_id`` ended.  Returns ``(status, outcome)``, or ``None`` if not applicable.
 
     ``DONE`` when the mission observed the planned target; otherwise ``MISSED`` with the reason (the window closed,
     the weather or site limits never cleared, or the mission failed).
+
+    One exception: a mission that stopped in setup (see :func:`stopped_in_setup`) while the plan's window is still
+    open did not use the sky, so the plan goes back to ``PLANNED`` with the reason, and is returned as such.  A
+    window that has closed, a sky that did not allow it, and a failure after data was taken stay ``MISSED`` or ``DONE``.
     """
     plan = db.get_planned(plan_id)
     if plan is None or plan["status"] != "STARTED":
@@ -106,5 +136,15 @@ def settle_plan(db: Database, plan_id: int, final: dict) -> tuple[str, str] | No
         why = next((s["reason"] for s in final.get("skipped") or [] if s.get("name") == name), None)
         why = why or "; ".join(final.get("errors") or []) or f"the mission ended {final.get('status')} without observing it"
         status, outcome = "MISSED", f"Not observed: {why}."
+        setup_error = stopped_in_setup(final, frames_captured)
+        if setup_error is not None:
+            now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+            if parse_time(plan["target"]["window_end"]) > now:
+                outcome = (
+                    f"Not started: {setup_error}.  Nothing was kept and the window is still open, so this plan is open "
+                    "again: start it once the cause is fixed."
+                )
+                db.reopen_planned(plan_id, outcome)
+                return "PLANNED", outcome
     db.finish_planned(plan_id, status, outcome)
     return status, outcome

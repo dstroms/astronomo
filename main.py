@@ -682,6 +682,14 @@ def _find_plan(args: argparse.Namespace, settings: config.Settings) -> tuple[dic
     return plan, replace(settings, active_plugin=plan["plugin_name"]), None
 
 
+def _frames_on_disk(settings, mission_id: str) -> int | None:
+    """How many frames the mission saved (``None`` if the folder cannot be read).  Settling a plan needs it."""
+    try:
+        return sum(1 for _ in (settings.missions_dir / mission_id / "frames").rglob("frame_*.fits"))
+    except OSError:
+        return None
+
+
 def _prepare_plan_mission(
     plan: dict, plugin, settings: config.Settings, db: Database
 ) -> tuple[str, MissionState | None, bool] | int:
@@ -850,7 +858,7 @@ def run(args: argparse.Namespace) -> int:
             status = final.get("status")
             linked = db.planned_for_mission(mission_id)  # a mission built from a plan settles that plan, however it was resumed
             if linked and linked["status"] == "STARTED":
-                settled = settle_plan(db, linked["id"], final)
+                settled = settle_plan(db, linked["id"], final, frames_captured=_frames_on_disk(settings, mission_id))
                 if settled:
                     print(f"\nPlan #{linked['id']} is now {settled[0]}: {settled[1]}")
             print(f"\nMission {mission_id} finished: {status}")
