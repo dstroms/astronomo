@@ -13,7 +13,6 @@ from dashboard import first_frame, fleet, vocab
 from dashboard.plugin_ui import PluginUI, Summary, ViewContext, evidence_for, load_plugin_ui, summary_for
 from plugins.asteroid_finder import dashboard as asteroid_view
 from plugins.rubin_followup import dashboard as rubin_view
-from plugins.transit_finder import dashboard as transit_view
 
 NOW = datetime(2026, 10, 21, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -148,21 +147,6 @@ def test_asteroid_summary_calls_out_unidentified_tracks_without_calling_them_dis
     assert asteroid_view.detection_rows([unchecked], simple=True)[0]["classification"] == "not checked"
 
 
-def test_transit_summary_reports_the_worst_outcome_and_the_honest_caveat():
-    def with_class(kind):
-        return _obs([{"id": "D"}], [{"detection_id": "D", "classification": kind}])
-
-    control = _obs(non_detection={"expected": False})
-    good = transit_view.summarise(_ctx(with_class("known_transit_confirmed"), control))
-    assert good.verdict == "good" and "1 known transit confirmed" in good.found and "control field clean" in good.found
-    dip = transit_view.summarise(_ctx(with_class("known_transit_confirmed"), with_class("unexpected_dip")))
-    assert dip.verdict == "attention" and "not evidence of a new planet" in dip.meaning
-    wrong = transit_view.summarise(_ctx(with_class("unexpected_dip"), with_class("target_identity_mismatch")))
-    assert "wrong star" in wrong.found and "may not be the target" in wrong.meaning  # identity outranks the dip
-    missed = transit_view.summarise(_ctx(_obs(non_detection={"expected": True, "classification": "expected_transit_not_detected"})))
-    assert missed.verdict == "attention" and "expected transit not seen" in missed.found
-
-
 def test_rubin_summary():
     def alert(kind):
         return _obs([], [{"detection_id": "FU01", "classification": kind}])
@@ -204,7 +188,7 @@ def test_evidence_for_falls_back_to_a_detections_table():
 
 
 def test_every_shipped_plugin_view_provides_a_summary_and_json_evidence():
-    for name in ("asteroid_finder", "transit_finder", "rubin_followup", "variable_stars"):
+    for name in ("asteroid_finder", "rubin_followup", "variable_stars"):
         ui = load_plugin_ui(name)
         assert ui.summarise is not None and ui.evidence is not None and ui.label != name, name
         out = evidence_for(ui, _ctx())
@@ -229,25 +213,6 @@ def test_locate_reads_a_picture_that_is_still_waiting_on_the_checks(tmp_path):
     assert first_frame.will_show_first_frame({"data_source": "telescope", "config": {"mock_mode": False}})
     assert not first_frame.will_show_first_frame({"data_source": "archive", "config": {"mock_mode": False}})
     assert not first_frame.will_show_first_frame({"data_source": "telescope", "config": {"mock_mode": True}})
-
-
-# --------------------------------------------------------------------------- #
-# Host-star distance in the transit view
-# --------------------------------------------------------------------------- #
-_DIST = {"archive_pc": 153.242, "gaia_pc": 142.857, "gaia_parallax_mas": 7.0, "gaia_parallax_err_mas": 0.02, "consistent": True}
-
-
-def test_transit_distance_is_formatted_with_its_sources():
-    assert transit_view.distance_text(_DIST) == "153 pc (500 ly)"
-    assert transit_view.distance_text({"gaia_pc": 100.0}) == "100 pc (326 ly)"  # Gaia alone is enough
-    assert transit_view.distance_text({"archive_pc": None, "gaia_pc": None}) is None
-    assert transit_view.distance_text(None) is None  # older missions stored no distance
-
-    detail = transit_view.distance_detail(_DIST)
-    assert "153 pc in the NASA Exoplanet Archive" in detail and "143 pc from the Gaia parallax" in detail
-    assert "disagree" not in detail
-    assert "These disagree" in transit_view.distance_detail({**_DIST, "consistent": False})
-    assert transit_view.distance_detail(None) is None
 
 
 def test_distance_formatter():

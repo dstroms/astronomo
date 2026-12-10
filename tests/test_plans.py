@@ -192,14 +192,6 @@ def test_a_moved_schedule_replaces_the_target_and_a_failing_recheck_is_only_a_wa
     assert check.ok and check.target == plan["target"] and any("could not be re-checked" in w for w in check.warnings)
 
 
-def test_the_transit_recheck_says_so_when_there_is_nothing_to_check_it_against(settings):
-    plugin = load_plugin("transit_finder", settings)
-    out = plugin.recheck_planned_target({"name": "X b"})
-    assert out["target"] is None and "no predicted mid-time" in out["notes"][0]
-    out = plugin.recheck_planned_target({"name": "X b", "epoch_number": 5, "predicted_t_mid_iso": _now().isoformat()})
-    assert out["target"] is None and out["notes"]  # the conftest makes every list unreachable: said, not raised
-
-
 # --------------------------------------------------------------------------- #
 # How a mission settles its plan
 # --------------------------------------------------------------------------- #
@@ -324,7 +316,7 @@ def test_from_plan_refuses_what_cannot_be_run(cli, capsys):
     db.cancel_planned(row["id"])
     assert _run("--from-plan", str(row["id"]), "--simulate") == main.EXIT_FAILED and "is CANCELLED" in capsys.readouterr().err
     other, _ = db.plan_observation(PLUGIN, _plan_target("433 Eros (sim)"))
-    assert _run("--from-plan", str(other["id"]), "--plugin", "transit_finder", "--simulate") == main.EXIT_FAILED
+    assert _run("--from-plan", str(other["id"]), "--plugin", "variable_stars", "--simulate") == main.EXIT_FAILED
     assert "belongs to plugin 'asteroid_finder'" in capsys.readouterr().err
     assert _run("--from-plan", str(other["id"]), "--data-source", "archive") == main.EXIT_FAILED
     assert "archive" in capsys.readouterr().err
@@ -478,11 +470,11 @@ def test_the_planned_tab_shows_each_stage_and_only_planned_ones_can_be_cancelled
     try:
         ids = {}
         for name in ("Alpha b", "Beta b", "Gamma b", "Delta b"):
-            row, _ = d.plan_observation("transit_finder", {**_plan_target("Field B (sim)", 1.0, 3.0), "name": name})
+            row, _ = d.plan_observation("variable_stars", {**_plan_target("Field B (sim)", 1.0, 3.0), "name": name})
             ids[name] = row["id"]
-        d.create_mission("m_beta", "transit_finder", True, {})
+        d.create_mission("m_beta", "variable_stars", True, {})
         d.start_planned(ids["Beta b"], "m_beta")
-        d.create_mission("m_gamma", "transit_finder", True, {})
+        d.create_mission("m_gamma", "variable_stars", True, {})
         d.start_planned(ids["Gamma b"], "m_gamma")
         d.finish_planned(ids["Gamma b"], "DONE", "Observed in mission m_gamma.")
         d.miss_planned(ids["Delta b"], "Not started: x.")

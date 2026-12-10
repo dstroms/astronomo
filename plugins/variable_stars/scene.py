@@ -19,7 +19,7 @@ from datetime import datetime
 
 import numpy as np
 
-from plugins.transit_finder.transit_model import transit_flux
+from plugins.variable_stars.transit_model import transit_flux
 from tools.mock_sky import FrameContext, MockSky, SkyScene, counts_for_mag
 
 

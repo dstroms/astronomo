@@ -3,7 +3,7 @@
 The dashboard core knows no science case.  A plugin may ship an optional module
 ``plugins/<name>/dashboard.py`` exposing::
 
-    LABEL = "Exoplanet transit"                       # short mission-type name (optional)
+    LABEL = "Variable star"                           # short mission-type name (optional)
     def summarise(ctx: ViewContext) -> Summary | None # plain-language "what did it find?" (optional)
     def evidence(ctx: ViewContext) -> dict            # JSON for any frontend; Plotly figures as ``plotly`` dicts (optional)
 

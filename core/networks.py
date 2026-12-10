@@ -12,7 +12,8 @@ therefore two things for a plugin:
 This module holds only what every source needs and nothing science-specific: a cached download
 that survives an outage, a name normaliser, the vocabulary of task labels, and the ``network``
 block that records on each target where it came from and why it was chosen.  The concrete
-clients live in the plugin that understands the data (``plugins/transit_finder/networks.py`` ...),
+clients live in the plugin that understands the data (``plugins/variable_stars/networks.py``,
+``plugins/asteroid_finder/mpc.py``),
 so adding a source never touches the orchestrator.
 
 The ``network`` block on a target (optional; validated by ``BaseExperimentPlugin``)::

@@ -29,7 +29,7 @@ These are identities the AAVSO and the MPC assign to you. Astronomo writes them 
 |---|---|---|
 | `ASTRONOMO_OBSERVER_NAME` | empty | Submitter in the MPC ADES file (`asteroid_finder`), which is a `DRAFT_` until it is set. The AAVSO files do not use it |
 | `ASTRONOMO_OBSERVER_INSTITUTION` | empty | Read into the settings but **not written into any upload file yet** |
-| `ASTRONOMO_AAVSO_OBS_CODE` | empty | 1–5 letters or digits ([how to get one](runbooks/aavso-observer-code.md)). The `#OBSCODE=` line of the AAVSO files from `transit_finder`, `rubin_followup`, and `variable_stars` |
+| `ASTRONOMO_AAVSO_OBS_CODE` | empty | 1–5 letters or digits ([how to get one](runbooks/aavso-observer-code.md)). The `#OBSCODE=` line of the AAVSO files from `rubin_followup` and `variable_stars` |
 | `ASTRONOMO_MPC_STATION_CODE` | empty | Three letters or digits ([read this first](notes/mpc-observatory-code.md): a 50 mm telescope may not qualify). The station in the MPC ADES file from `asteroid_finder` |
 | `ASTRONOMO_SITE_LAT` / `_SITE_LON` / `_SITE_ELEV_M` / `_SITE_NAME` | unset | The observing site ([below](#the-observing-site)). When set, they win over a saved site. A real-telescope run refuses the Denver placeholder |
 
@@ -67,7 +67,7 @@ Self-start stays off. Nothing in the repository sets `ASTRONOMO_UNATTENDED_CONFI
 | `ASTRONOMO_DEW_MARGIN_C` | `2` | Temperature minus dew point, from the forecast. Below this the mission waits. There is no dew sensor |
 | `ASTRONOMO_MAX_SUN_ALT_DEG` | `-12` | Darkness interlock (real hardware only; `90` disables) |
 | `ASTRONOMO_MIN_ALT_DEG` | `30` | Site interlock: lowest altitude a target may be observed at (real hardware only) |
-| `ASTRONOMO_MAX_ALT_DEG` | `70` | Site interlock: highest altitude a target may be observed at. An alt-az mount turns the field fastest near the zenith (V0381 And at 81 degrees turned 1.76 degrees in nine minutes). Also applied by the Opportunities pages; `ASTRONOMO_VARSTAR_MAX_ALT_DEG` and `ASTRONOMO_TRANSIT_MAX_ALT_DEG` can only lower it for one plugin. `90` disables |
+| `ASTRONOMO_MAX_ALT_DEG` | `70` | Site interlock: highest altitude a target may be observed at. An alt-az mount turns the field fastest near the zenith (V0381 And at 81 degrees turned 1.76 degrees in nine minutes). Also applied by the Opportunities page; `ASTRONOMO_VARSTAR_MAX_ALT_DEG` can only lower it. `90` disables |
 | `ASTRONOMO_MIN_SUN_SEP_DEG` | `30` | Site interlock: nearest a target may be to the Sun, whatever the darkness setting says |
 | `ASTRONOMO_MOON_AVOID_DEG` / `_MOON_FLOOR_DEG` | `60` / `15` | Site interlock: while the Moon is up, the target must be at least `max(floor, avoid x illumination)` degrees from it (a full Moon needs 60, a half Moon 30, a thin one the floor) |
 | `ASTRONOMO_INTERLOCKS_IN_SIMULATION` | `false` | Enforce the site interlocks (window, altitude, Sun, Moon, darkness) in simulation too, to rehearse them. Real hardware always enforces them |
@@ -123,7 +123,6 @@ Self-start stays off. Nothing in the repository sets `ASTRONOMO_UNATTENDED_CONFI
 | `ASTRONOMO_LEASE_TIMEOUT_S` | `45` | A mission whose owner has not heartbeated for this long is *orphaned* and may be taken over |
 | `ASTRONOMO_ZTF_*` | see [The asteroid plugin](plugins/asteroid.md) | Archive mode: objects, search window, visits, frames, cutout size |
 | `ASTRONOMO_ASTEROID_*` | see [The asteroid plugin](plugins/asteroid.md) | Plugin-specific (operator targets, NEOCP use and limits, min altitude, frames, interval) |
-| `ASTRONOMO_TRANSIT_*` | see [The transit plugin](plugins/transit.md) | Plugin-specific (operator planet list, lookahead, baseline, frames, exposure, interval, and the assumed timing error for the Opportunities page) |
 | `ASTRONOMO_RUBIN_*` | see [The Rubin follow-up plugin](plugins/rubin.md) | Plugin-specific (Fink tags, watchlist, brightness/age/reliability cuts, frames, exposure) |
 | `ASTRONOMO_VARSTAR_*` | see [The variable-star plugin](plugins/variable_stars.md) | Plugin-specific (operator star list, lookahead, frames, exposure, interval, and the reachability limits for the Opportunities page) |
 

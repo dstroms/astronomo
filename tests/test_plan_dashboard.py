@@ -150,7 +150,7 @@ def _client(tmp_path):
 def test_every_kind_of_plan_is_listed_and_a_real_start_waits_for_confirmation(tmp_path, monkeypatch):
     db = Database(str(tmp_path / "astronomo.sqlite"))
     try:
-        transit, _ = db.plan_observation("transit_finder", _target("WASP-2 b"))
+        rubin, _ = db.plan_observation("rubin_followup", _target("WASP-2 b"))
         db.plan_observation("variable_stars", _target("RR Lyrae"))
         missed, _ = db.plan_observation("asteroid_finder", _target("433 Eros"))
         db.miss_planned(missed["id"], "Not started: the window closed.")
@@ -173,27 +173,27 @@ def test_every_kind_of_plan_is_listed_and_a_real_start_waits_for_confirmation(tm
     assert "433 Eros" not in live_names
     assert [p["target_name"] for p in earlier] == ["433 Eros"]
     labels = {p["plugin_label"] for p in live + earlier}
-    assert labels == {"Exoplanet transit", "Variable star", "Asteroid search"}
+    assert labels == {"Rubin alert follow-up", "Variable star", "Asteroid search"}
     assert all(p["actions"]["rehearse"] and p["actions"]["start"] for p in live)
     assert earlier[0]["actions"]["again"] is True
 
-    asking = client.post(f"/api/v1/plans/{transit['id']}/start", json={})
+    asking = client.post(f"/api/v1/plans/{rubin['id']}/start", json={})
     assert asking.status_code == 200
     asked = asking.json()
     assert asked["ok"] is False and asked["needs_confirm"] is True
     assert "real telescope" in asked["warning"]
     assert launched == []
 
-    rehearsed = client.post(f"/api/v1/plans/{transit['id']}/rehearse")
+    rehearsed = client.post(f"/api/v1/plans/{rubin['id']}/rehearse")
     assert rehearsed.status_code == 200 and rehearsed.json()["ok"] is True
     assert len(launched) == 1 and launched[0].rehearse is True and "--simulate" in launched[0].argv
 
-    confirmed = client.post(f"/api/v1/plans/{transit['id']}/start", json={"confirm": True})
+    confirmed = client.post(f"/api/v1/plans/{rubin['id']}/start", json={"confirm": True})
     assert confirmed.status_code == 200 and confirmed.json()["ok"] is True
     assert launched[-1].rehearse is False
     assert launched[-1].env["ASTRONOMO_MOCK_MODE"] == "false"
     assert "--simulate" not in launched[-1].argv
-    assert launched[-1].plan_id == transit["id"] == launched[0].plan_id
+    assert launched[-1].plan_id == rubin["id"] == launched[0].plan_id
 
 
 def test_a_rehearsal_card_follows_the_simulated_mission(tmp_path):

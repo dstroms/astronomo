@@ -109,7 +109,7 @@ def test_index_zero_starts_a_new_sequence(tmp_path):
 
 def test_sharp_stars_on_a_colour_mosaic_are_followed(tmp_path):
     """The 2.2 px stars of the first in-focus night are rings of bright pixels on the raw frame."""
-    from tests.test_transit import _mosaic_sequence
+    from tests.test_differential import _mosaic_sequence
 
     paths, _ = _mosaic_sequence(tmp_path, n_frames=5)
     rows = fw.watch_sequence(paths)

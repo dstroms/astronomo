@@ -10,8 +10,8 @@ python main.py --plugin variable_stars --simulate             # the same, with r
 Simulation observes two fields: an eclipsing binary with a known minimum and magnitude ("V1234 Lac (sim)",
 magnitude 11.3, a fractional depth of 0.28) and a steady control ("Control star (sim)", magnitude 11.8).
 A successful run recovers the minimum time and both magnitudes, and writes an AAVSO Extended file for each.
-The injected eclipse uses the same trapezoid the fitter looks for, so the shape agreement is optimistic in
-the same way as the transit simulation. Nothing here has been run on a telescope.
+The injected eclipse uses the same trapezoid the fitter looks for, so the shape agreement is optimistic.
+Nothing here has been run on a telescope.
 
 1. **Targets.** Live, in order of precedence:
    1. `ASTRONOMO_VARSTAR_TARGETS`, if you set it: your own list of AAVSO star names (labelled `operator`).
@@ -29,10 +29,10 @@ the same way as the transit simulation. Nothing here has been run on a telescope
 2. **Observation.** One field. Live default: 40 frames of 10 s with 20 s between them (about 15 to 20
    minutes, enough for one magnitude). Simulated: 22 frames of 10 s with 480 s between them, so the
    compressed night samples the injected minimum.
-3. **Reduction.** The transit photometry does the registration, apertures, comparison ensemble and
+3. **Reduction.** `differential.py` does the registration, apertures, comparison ensemble and
    trapezoid fit. A colour frame is reduced to its green channel first (`tools/imaging.py`), keeping the
    pixel grid so the world-coordinate solution still applies. A minimum is reported only when that fit
-   clears the same thresholds a transit does (depth signal-to-noise at least 5, a BIC gain of 10, enough
+   clears its thresholds (depth signal-to-noise at least 5, a BIC gain of 10, enough
    points in the dip and on either side). The night's magnitude is the median of the frames outside a
    fitted minimum, or of the whole series when there is none.
 4. **Cross-reference.** The frame is shifted onto Gaia DR3, read from the Harvard VizieR mirror

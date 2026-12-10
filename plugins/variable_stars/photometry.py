@@ -1,7 +1,7 @@
 """One night of differential photometry for a variable star.
 
 The frame-to-frame work (registration, apertures, the comparison ensemble, field-rotation refusal)
-is :func:`plugins.transit_finder.photometry.analyze`.  This module asks it for the green channel
+is :func:`plugins.variable_stars.differential.analyze`.  This module asks it for the green channel
 when the frame is a colour mosaic, then turns the aperture sums into magnitudes.
 
 A magnitude is ``zero point - 2.5 log10(target flux)``.  The zero point of a frame is the median of
@@ -23,7 +23,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from plugins.transit_finder.photometry import PhotometryParams, analyze as _analyze_curve
+from plugins.variable_stars.differential import PhotometryParams, analyze as _analyze_curve
 from tools.imaging import load_measurement
 
 #: Added in quadrature to every quoted magnitude error.  Colour term and the lack of flat frames.

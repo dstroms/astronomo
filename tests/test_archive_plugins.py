@@ -14,13 +14,13 @@ from astropy.wcs import WCS
 from dashboard import fleet
 from plugins import PluginLoadError, load_plugin
 from plugins.asteroid_finder import reduction
-from plugins.transit_finder import photometry
+from plugins.variable_stars import differential as photometry
 
 
 # --------------------------------------------------------------------------- #
 # Which plugins can replay an archive
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("name", ["rubin_followup", "transit_finder", "variable_stars"])
+@pytest.mark.parametrize("name", ["rubin_followup", "variable_stars"])
 def test_a_plugin_without_an_archive_source_is_rejected_at_load(settings, name):
     with pytest.raises(PluginLoadError, match="archive"):
         load_plugin(name, replace(settings, data_source="archive"))

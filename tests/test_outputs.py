@@ -1,7 +1,7 @@
 """The output pipeline for the asteroid case, and the pieces every case shares.
 
 Upload files and a Markdown mission log, never a paper: anomaly screening, submission statuses and files, the mission
-log, artifact rows, the whole graph, and the asteroid plugin's own ADES drafts and target lists.  The Rubin and transit cases are in ``test_outputs_rubin.py`` and ``test_outputs_transit.py``
+log, artifact rows, the whole graph, and the asteroid plugin's own ADES drafts and target lists.  The Rubin case is in ``test_outputs_rubin.py``
 (split so they can run side by side; see ``tests/conftest.py`` ``run_once``).
 """
 

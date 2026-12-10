@@ -100,7 +100,6 @@ def _db(settings) -> Database:
 
 
 @pytest.mark.parametrize("plugin,services", [
-    ("transit_finder", {"gaia"}),
     ("rubin_followup", {"gaia"}),
     ("asteroid_finder", {"gaia", "horizons"}),
 ])

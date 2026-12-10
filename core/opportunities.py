@@ -12,8 +12,8 @@ will be what picks those up.
 Report (``opportunities()`` -> ``dict``)::
 
     {
-      "plugin": "transit_finder",
-      "label": "Exoplanet transit timing",          # short name for the page's science-case switch
+      "plugin": "variable_stars",
+      "label": "Variable star",                     # short name for the page's science-case switch
       "summary": str,                               # OPTIONAL: one sentence under the switch, saying what this list is
       "generated_utc": str,                         # when this was worked out
       "horizon_days": int,                          # how far ahead windows were searched

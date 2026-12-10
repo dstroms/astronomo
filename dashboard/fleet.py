@@ -213,7 +213,7 @@ def technical_facts(row: dict[str, Any]) -> str:
 
 
 def mission_title(row: dict[str, Any], plugin_label: str, simple: bool) -> str:
-    """``Exoplanet transit: WASP-2 b`` (simple) or ``Exoplanet transit `m_2026...` `` (technical)."""
+    """``Variable star: RR Lyrae`` (simple) or ``Variable star `m_2026...` `` (technical)."""
     if not simple:
         return f"{plugin_label} `{row['id']}`"
     names = row.get("target_names") or []
