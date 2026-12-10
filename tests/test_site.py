@@ -14,7 +14,6 @@ from core import interlocks, site
 from core.interlocks import SiteLimits, evaluate, minimum_altitude
 from core.site import SiteError
 from tests.test_interlocks import NOW, SITE, _target
-from tests.test_opportunities import _by_name, live_settings, served  # noqa: F401 - the two fixtures
 
 
 # --------------------------------------------------------------------------- #
@@ -197,41 +196,8 @@ def test_the_sky_reports_which_way_the_target_is():
 
 
 # --------------------------------------------------------------------------- #
-# What the site changes in the Opportunities report
+# A site change recomputes the Opportunities report
 # --------------------------------------------------------------------------- #
-def _report_for(settings, **site_fields):
-    from plugins.transit_finder import opportunities as opp
-    from tests.test_opportunities import NOW as T
-
-    moonless = dataclasses.replace(settings, moon_avoid_deg=0.0, moon_floor_deg=0.0, **site_fields)
-    return opp.build_report(moonless, now=T, days=30, refresh=True)
-
-
-def test_the_same_lists_give_different_answers_at_different_places(live_settings, served):
-    denver = _by_name(_report_for(live_settings))
-    canberra = _by_name(_report_for(live_settings, site_name="Canberra", site_latitude_deg=-35.3, site_longitude_deg=149.1, site_elevation_m=580.0))
-    assert any("never climbs high enough" in b for b in denver["South-4 b"]["blockers"])  # dec -60 from latitude 40
-    assert not any("never climbs high enough" in b for b in canberra["South-4 b"]["blockers"])  # but it climbs to 65 deg from latitude -35
-    assert any("never climbs high enough" in b for b in canberra["Fresh-1 b"]["blockers"])  # and dec +40 does not
-
-
-def test_a_high_horizon_removes_windows_and_the_report_says_why(live_settings, served):
-    clear = _by_name(_report_for(live_settings))
-    walled = _report_for(live_settings, site_horizon=((0.0, 85.0), (180.0, 85.0)), site_source="file")
-    ops = _by_name(walled)
-    assert clear["Stale-2 b"]["windows"] and not ops["Stale-2 b"]["windows"]
-    assert "behind your horizon" in " ".join(ops["Stale-2 b"]["blockers"])
-    assert any("horizon is the 2 points" in c for c in walled["caveats"])
-    assert any("No horizon is saved" in c for c in _report_for(live_settings)["caveats"])
-    assert walled["site"]["source"] == "file" and _report_for(live_settings)["site"]["source"] == "default"
-
-
-def test_a_low_horizon_changes_nothing(live_settings, served):
-    clear = _by_name(_report_for(live_settings))
-    low = _by_name(_report_for(live_settings, site_horizon=((0.0, 5.0), (180.0, 10.0))))
-    assert [w["mid"] for w in low["Stale-2 b"]["windows"]] == [w["mid"] for w in clear["Stale-2 b"]["windows"]]
-
-
 def test_the_report_is_recomputed_when_the_site_changes(tmp_path):
     from dashboard import opportunities as view
     from tests.test_dashboard_opportunities import NOW as T

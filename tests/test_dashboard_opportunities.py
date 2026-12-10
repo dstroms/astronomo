@@ -1,7 +1,7 @@
 """Opportunity helpers, held reports, first-light filters and forecast labels.
 
-Windows in these tests are relative to a frozen clock, so they do not depend on the date or on astropy;
-the report logic itself is tested in ``test_opportunities.py``.
+Windows in these tests are relative to a frozen clock, so they do not depend on the date or on astropy.
+The reports are hand-built dicts in the shape ``core/opportunities.py`` describes.
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ from core import networks as core_networks
 from core.networks import NetworkError, network_block
 from core.opportunities import check_report
 from dashboard import opportunities as view
-from plugins.transit_finder import networks as tn
-
 TZ = timezone(timedelta(hours=-6))  # Denver in October
 NOW = datetime(2026, 10, 28, 18, 0, tzinfo=timezone.utc)  # 12:00 local on Wednesday the 28th: tonight is the night of the 28th
 
@@ -434,16 +432,16 @@ def test_reports_are_held_between_runs_and_recomputed_on_refresh_or_a_new_data_d
     assert len(calls) == 4
 
 
-def test_one_plugin_failing_does_not_hide_the_others(monkeypatch, settings):
-    from plugins import transit_finder
+def test_one_plugin_failing_is_reported_and_does_not_invent_a_list(monkeypatch, settings):
+    from plugins import variable_stars
 
     def broken(self, now=None, *, days=30, refresh=False):
         raise RuntimeError("list parser bug")
 
-    monkeypatch.setattr(transit_finder.PLUGIN_CLASS, "opportunities", broken)
+    monkeypatch.setattr(variable_stars.PLUGIN_CLASS, "opportunities", broken)
     reports, errors = view.collect_reports(settings, now=NOW, days=7, refresh=False)
-    assert [r["plugin"] for r in reports] == ["variable_stars"]  # the other plugin that offers opportunities still shows
-    assert len(errors) == 1 and "transit_finder" in errors[0] and "list parser bug" in errors[0]
+    assert reports == []
+    assert len(errors) == 1 and "variable_stars" in errors[0] and "list parser bug" in errors[0]
 
 
 GUIDE = {

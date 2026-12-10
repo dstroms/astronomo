@@ -1,6 +1,6 @@
 # The first clean night
 
-Written 2026-11-15, restructured 2026-11-20. This is the runbook for the first variable-star night that finishes with nothing assumed ([Phase 2](../../ROADMAP.md#phase-2-first-clean-night)). How to connect, and what can hurt the telescope, is in [Real hardware](../real-hardware.md) and [Connect a real Seestar](../connect-a-seestar.md). What the telescope says goes into the [open hardware questions](../hardware-questions.md). What happened on earlier nights, and why none of them counts as the clean night, is in the [field journal](../journal.md#the-nights). A transit is a later phase: [first-transit.md](first-transit.md).
+Written 2026-11-15, restructured 2026-11-20. This is the runbook for the first variable-star night that finishes with nothing assumed ([Phase 2](../../ROADMAP.md#phase-2-first-clean-night)). How to connect, and what can hurt the telescope, is in [Real hardware](../real-hardware.md) and [Connect a real Seestar](../connect-a-seestar.md). What the telescope says goes into the [open hardware questions](../hardware-questions.md). What happened on earlier nights, and why none of them counts as the clean night, is in the [field journal](../journal.md#the-nights). A transit is a later phase.
 
 ## What counts as the clean night
 

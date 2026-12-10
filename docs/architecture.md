@@ -20,7 +20,7 @@ flowchart LR
     end
 
     subgraph plugin["Plugin boundary: BaseExperimentPlugin"]
-        hooks["variable_stars, transit_finder, asteroid_finder, rubin_followup, yours<br/>targets, exposure plan, reduction, cross-reference, anomalies, upload files"]
+        hooks["variable_stars, asteroid_finder, rubin_followup, yours<br/>targets, exposure plan, reduction, cross-reference, anomalies, upload files"]
     end
 
     subgraph tools["tools/"]
@@ -126,15 +126,11 @@ plugins/
                        mpc.py = the MPC NEO Confirmation Page as a target list,
                        scene.py = its simulated sky (the mover) and offline ephemeris stand-in,
                        ztf.py = real Zwicky Transient Facility images via NASA/IPAC IRSA (archive mode)
-  transit_finder/      example plugin: plugin.py = interface, photometry.py = light curve + fit,
-                       scene.py = simulated host star + night systematics, transit_model.py,
-                       archive.py = NASA Exoplanet Archive client (incl. the TTV flag),
-                       networks.py = ExoClock + Exoplanet Watch parsing, merge and staleness ranking,
-                       opportunities.py = which listed planets this site can reach in the next 30 days, and what a timing is worth
   rubin_followup/      example plugin: plugin.py = interface, fink.py = Fink (Rubin alert broker) client,
                        photometry.py = stack, Gaia zero point, forced photometry, scene.py = simulated transient
   variable_stars/      AAVSO variable-star visits: plugin.py = interface and the Extended draft,
-                       photometry.py = one magnitude from the transit reduction, scene.py = simulated eclipse,
+                       photometry.py = one magnitude, differential.py = registration, apertures and the dip fit,
+                       transit_model.py = the trapezoid, scene.py = simulated eclipse,
                        networks.py = the AAVSO Target Tool list, opportunities.py = which listed stars this site
                        can reach, dashboard.py = the light curve
 tools/

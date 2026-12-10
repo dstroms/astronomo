@@ -25,8 +25,8 @@ class MyExperiment(BaseExperimentPlugin):
         return {"summary": "Found 3 things", "detections": [], "figures": []}
 ```
 
-Then `ASTRONOMO_PLUGIN=my_experiment python main.py` (or `--plugin my_experiment`). `plugins/transit_finder/`
-is a complete, tested example with a long observation, its own simulated sky and an ephemeris cross-check.
+Then `ASTRONOMO_PLUGIN=my_experiment python main.py` (or `--plugin my_experiment`). `plugins/variable_stars/`
+is a complete, tested example with its own simulated sky and a catalogue cross-check.
 Optional hooks with safe defaults: `build_submissions`, `detect_anomalies`, and `result_notes` with `caveats` (see below), `mock_scene` (what your experiment adds to the simulated sky, see below), `describe_hypothesis`, `cross_reference`, and, if you want a language model to comment on your
 results, `summarize_for_llm` / `llm_guidance` (see [Language models](models.md#language-models-optional)). The full contract, with the dict shapes, is the module
 docstring of `core/base_plugin.py`. `tests/test_graph.py::test_core_runs_an_unrelated_plugin_with_default_hooks`
@@ -56,7 +56,7 @@ target["network"] = network_block(["exoclock"], TASK_EPHEMERIS, "Its predicted t
 
 Tasks are `ephemeris_refinement`, `ttv_monitoring`, `astrometry_followup`, `transient_followup` and `manual`. A malformed block is a
 `PluginContractError`. Fetch lists with `core.networks.fetch_text(url, cache_path, ttl_s=...)` (cached, stale-tolerant, raises
-`NetworkError`), keep the parsing in your package (`plugins/transit_finder/networks.py` and `plugins/asteroid_finder/mpc.py` are
+`NetworkError`), keep the parsing in your package (`plugins/variable_stars/networks.py` and `plugins/asteroid_finder/mpc.py` are
 examples), and **fall back visibly**: if the network is unreachable, use a short built-in list tagged `manual`. Tests must not
 touch the network: the shared test fixtures make `core.networks._http_get_text` raise, and a test that wants content patches it.
 
@@ -80,7 +80,7 @@ centred on that mid; the window's own start and end are the proposed mission, an
 length. A report whose `words` use `chance` of `night`, or a planned target with `window_kind` of `night`, is a usable
 stretch of night and is not given an event. When more than one plugin returns a report, the page offers a switch between
 them (your report's `label`, and an optional one-sentence `summary`); a single report is shown on its own. See
-`plugins/transit_finder/opportunities.py`.
+`plugins/variable_stars/opportunities.py`.
 
 **Anomalies.** `detect_anomalies(mission)` returns dicts `{"kind", "target", "summary", "significance_sigma", "evidence"}`. Core keeps
 only those at or above `ANOMALY_MIN_SIGMA` (the rest appear in the mission log as below threshold), so report honest, finite
@@ -136,7 +136,7 @@ returns for Results (tables, captions, metrics, and Plotly JSON). Both are optio
 dashboard shows the generic Detections table and a generic "N detections across M observations" summary.
 A view that raises shows an error message and does not affect the rest of the page. Use
 `dashboard.vocab.GLOSSARY` for `help=` text on terms a newcomer will not know.
-See `plugins/asteroid_finder/dashboard.py` (tracks) and `plugins/transit_finder/dashboard.py` (light curve and fit).
+See `plugins/asteroid_finder/dashboard.py` (tracks) and `plugins/variable_stars/dashboard.py` (light curve).
 
 A mission page is `/missions/{id}`.
 
@@ -164,5 +164,5 @@ class MyExperiment(BaseExperimentPlugin):
 The graph hands the scene to the mock telescope (`capture_sequence(..., scene=)`); in `cross_reference`, pass it on to
 the offline Gaia (`catalogs.gaia_cone(..., target=target, scene=self.mock_scene(target))`) so camera and catalogue
 agree. A service only your plugin uses (an ephemeris, an archive) keeps its offline stand-in in your package
-too: see `plugins/asteroid_finder/scene.py` (`AsteroidScene.ephemeris`, the offline Horizons) and
-`plugins/transit_finder/archive.py`. Scenes are ignored on real hardware.
+too: see `plugins/asteroid_finder/scene.py` (`AsteroidScene.ephemeris`, the offline Horizons).
+Scenes are ignored on real hardware.

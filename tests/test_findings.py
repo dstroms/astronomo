@@ -11,7 +11,7 @@ from core.findings import GENERIC_CAVEATS, build_findings, collect_caveats, coll
 from plugins import load_plugin
 from writer import write_findings
 
-PLUGINS = ("variable_stars", "transit_finder", "asteroid_finder", "rubin_followup")
+PLUGINS = ("variable_stars", "asteroid_finder", "rubin_followup")
 DEFAULT_CAVEAT = BaseExperimentPlugin.caveats(object())[0]
 
 
@@ -97,7 +97,7 @@ def test_a_plugin_that_raises_costs_only_its_own_row(settings):
     assert len(problems) == 1 and "bad" in problems[0]
 
 
-@pytest.mark.parametrize("name", ("variable_stars", "transit_finder"))
+@pytest.mark.parametrize("name", ("variable_stars",))
 def test_a_mission_leaves_everything_in_one_folder(run_once, settings, name):
     final, _, arts, _ = run_once(name)
     folder = Path(final["results_dir"])

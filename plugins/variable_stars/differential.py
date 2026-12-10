@@ -14,7 +14,7 @@ Pipeline
 5. **Differential photometry**: divide the target flux by the summed flux of the comparison
    ensemble, after rejecting comparison stars that vary more than their photon noise allows.
    Anything common to all stars (atmospheric transparency, thin cloud) cancels.
-6. Fit a trapezoid transit times a low-order polynomial baseline (``plugins/transit_finder/transit_model``):
+6. Fit a trapezoid dip times a low-order polynomial baseline (``plugins/variable_stars/transit_model``):
    a coarse grid over mid-time and duration, then a least-squares polish.  The decision to call
    something a transit uses the depth signal-to-noise (error bars inflated for red noise), the
    Bayesian-information-criterion improvement over a transit-free baseline, and coverage.
@@ -39,7 +39,7 @@ Known limitations (reported, not hidden)
   (or when registration fails and a rotation explains why) the run refuses to produce a light curve,
   because stars near the edge would be mis-registered and the photometry quietly wrong.  Per-star
   centroid refinement absorbs only small residuals.
-* The model is a trapezoid, not a limb-darkened Mandel-Agol curve; see ``plugins/transit_finder/transit_model``.
+* The model is a trapezoid, not a limb-darkened Mandel-Agol curve; see ``plugins/variable_stars/transit_model``.
 * Photometry is instrumental differential photometry in the camera band: no colour terms, no
   airmass fit.  Remaining slow trends are absorbed by the polynomial baseline, which can also
   absorb part of a transit that is not fully covered by out-of-transit data.
@@ -69,7 +69,7 @@ from scipy.spatial import cKDTree
 from core.digest import round_floats, short
 from tools.astrometry import estimate_rotation, estimate_translation, find_rotation, wcs_from_header, wcs_to_dict
 from tools.imaging import NARROW_STAR_FWHM_PX, average_2x2, detect_stars, frame_times, load_image, subtract_background
-from plugins.transit_finder.transit_model import transit_flux, transit_shape
+from plugins.variable_stars.transit_model import transit_flux, transit_shape
 
 log = logging.getLogger(__name__)
 

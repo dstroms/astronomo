@@ -95,7 +95,7 @@ DRAFTS = {"asteroid_finder", "rubin_followup"}
 def test_only_the_unproven_plugins_are_drafts():
     status = {name: plugin_status(name)[0] for name in available_plugins()}
     assert {n for n, st in status.items() if st == "draft"} == DRAFTS
-    assert status["variable_stars"] == status["transit_finder"] == "ready"
+    assert status["variable_stars"] == "ready"
     assert all(plugin_status(n)[1] for n in DRAFTS), "a draft must say why"
 
 
@@ -118,7 +118,7 @@ def test_a_draft_is_refused_on_a_real_telescope_unless_allowed(settings, name):
 
 def test_a_ready_plugin_is_never_refused(settings):
     real = replace(settings, mock_mode=False)
-    for name in ("variable_stars", "transit_finder"):
+    for name in ("variable_stars",):
         assert draft_refusal(load_plugin(name, real), real) is None
 
 
@@ -134,7 +134,6 @@ def test_list_plugins_marks_the_drafts(capsys):
     assert main.main(["--list-plugins"]) == main.EXIT_OK
     lines = {line.split()[0]: line for line in capsys.readouterr().out.splitlines()}
     assert "draft" not in lines["variable_stars"] and "(default)" in lines["variable_stars"]
-    assert "draft" not in lines["transit_finder"]
     assert all("[draft: not ready for use" in lines[n] for n in DRAFTS)
 
 

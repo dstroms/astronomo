@@ -103,16 +103,15 @@ The full diagram, the step-by-step flow of a mission and the code layout are in 
 
 ## Plugins
 
-A science case is a plugin. Four ship with Astronomo, and `variable_stars` is the one that has measured a magnitude on this telescope. Each page says what its numbers do and do not mean.
+A science case is a plugin. Three ship with Astronomo, and `variable_stars` is the one that has measured a magnitude on this telescope. Each page says what its numbers do and do not mean.
 
 | Plugin | Status | Targets come from | Produces |
 | --- | --- | --- | --- |
 | [`variable_stars`](docs/plugins/variable_stars.md) | ready (default) | The AAVSO Target Tool's public list | One **AAVSO Extended** magnitude per visit |
-| [`transit_finder`](docs/plugins/transit.md) | ready (simulation only) | ExoClock and NASA Exoplanet Watch, ranked by how stale each ephemeris is | One **AAVSO Exoplanet Report** per transit |
 | [`asteroid_finder`](docs/plugins/asteroid.md) | **draft** | The MPC NEO Confirmation Page, else a labelled built-in list | **MPC ADES** astrometry, for matched tracks only |
 | [`rubin_followup`](docs/plugins/rubin.md) | **draft** | Public Rubin alerts via the Fink broker | One **AAVSO Extended** line per alert |
 
-**The two drafts have not run on a real telescope.** `--list-plugins` marks them, their dashboard header and mission logs say "DRAFT", and a real-telescope run with one is refused unless you set `ASTRONOMO_ALLOW_DRAFT_PLUGINS=1`. `transit_finder` is simulation-proven only: no real transit has been measured with it, on this telescope or on archive data ([Phase 6](ROADMAP.md#phase-6-transits)).
+**The two drafts have not run on a real telescope.** `--list-plugins` marks them, their dashboard header and mission logs say "DRAFT", and a real-telescope run with one is refused unless you set `ASTRONOMO_ALLOW_DRAFT_PLUGINS=1`. A transit is [Phase 6](ROADMAP.md#phase-6-transits), and that plugin is not in the tree.
 
 Real-data check: the asteroid pipeline recovered a mover in ZTF images of asteroid 8191 whose position and rate match Horizons. That is a pipeline demonstration, not a measurement or a discovery claim; "unidentified" means only "not explained by the objects queried". The Rubin plugin has not been run live (the alert stream was dark).
 

@@ -32,7 +32,7 @@ The full scientific loop is the goal. A language model is optional, off by defau
 
 ## What is real, and what is not yet (2026-11)
 
-What Astronomo is today: a **deterministic simulation-proven pipeline** (fetch network targets, weather gate, observe, reduce, cross-reference, screen for anomalies, package upload files, write a mission log) with four science plugins (`variable_stars` and `transit_finder` are ready; `asteroid_finder` and `rubin_followup` are drafts, not ready for use, and are refused on a real telescope unless you opt in), a SQLite-backed dashboard and a LangGraph orchestrator that can resume after a crash. A language model is optional, off by default, and never in charge of safety. The full loop is the goal; the model joins it one bounded decision at a time. It has finished two supervised visits on a real Seestar. The magnitudes match Gaia G. The live upload file and a transit have not.
+What Astronomo is today: a **deterministic simulation-proven pipeline** (fetch network targets, weather gate, observe, reduce, cross-reference, screen for anomalies, package upload files, write a mission log) with three science plugins (`variable_stars` is ready; `asteroid_finder` and `rubin_followup` are drafts, not ready for use, and are refused on a real telescope unless you opt in), a SQLite-backed dashboard and a LangGraph orchestrator that can resume after a crash. A language model is optional, off by default, and never in charge of safety. The full loop is the goal; the model joins it one bounded decision at a time. It has finished two supervised visits on a real Seestar. The magnitudes match Gaia G. The live upload file and a transit have not.
 
 ## What is real
 

@@ -34,7 +34,7 @@ a `DRAFT_` by design. It costs nothing.
 
 ## Where Astronomo uses the code
 
-* It is written into the `#OBSCODE=` header line of the AAVSO files Astronomo prepares: the Exoplanet Report from `transit_finder` and the Extended report from `rubin_followup`.
+* It is written into the `#OBSCODE=` header line of the AAVSO files Astronomo prepares: the Extended report from `variable_stars` and from `rubin_followup`.
 * With it unset, the file is written with a placeholder and named `DRAFT_`, with "no AAVSO observer code" listed as a blocker in `manifest.json`. Setting it removes that blocker only; other blockers (for example an unconfirmed host star) can remain.
 * `SIMULATED_` and `REPLAY_` files stay blocked whatever you set.
 * It is not a login and is not used to choose targets. Astronomo never contacts the AAVSO and never sends a file (`sent` is always `false`); you upload it yourself.
