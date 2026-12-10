@@ -73,11 +73,18 @@ def test_it_acts_only_past_the_threshold():
     assert g.due(3, _row(100.0, 120.0))  # 156 px
 
 
-def test_it_never_acts_on_frame_one_a_bad_row_or_when_switched_off():
+def test_it_never_acts_on_frame_one_or_when_switched_off():
     assert not DriftGuard(threshold_px=150.0).due(0, _row(900.0))
-    assert not DriftGuard(threshold_px=150.0).due(4, {"index": 4, "error": "only 2 stars"})
-    assert not DriftGuard(threshold_px=150.0).due(4, {"index": 4})
-    assert not DriftGuard(threshold_px=0.0).due(4, _row(900.0))
+    assert not DriftGuard(threshold_px=150.0).due(0, {"index": 0, "error": "only 1 of the followed stars were found"})
+    assert not DriftGuard(threshold_px=150.0).due(4, {"index": 4})  # nothing measured and no error
+    assert not DriftGuard(threshold_px=0.0).due(4, {"index": 4, "error": "only 1 of the followed stars were found"})
+
+
+def test_a_lost_follow_is_acted_on_even_when_the_drift_is_small_or_missing():
+    g = DriftGuard(threshold_px=150.0)
+    assert g.due(4, {"index": 4, "error": "only 1 of the followed stars were found"})
+    assert g.due(4, _row(2.0, flux_rel=0.01, sky_rel=1.01)), "a match that keeps the place but not the light"
+    assert not g.due(4, _row(2.0, flux_rel=0.9, sky_rel=1.01))
 
 
 def test_it_waits_between_tries_and_stops_at_the_cap():
@@ -142,8 +149,15 @@ def test_a_stop_request_is_not_swallowed(run):
 
 
 def test_a_frame_under_the_threshold_costs_nothing(run):
-    slewed, guard, rt, watcher, row = run(_row(20.0), _point(300.0))
+    slewed, guard, rt, watcher, row = run(_row(20.0, flux_rel=1.0), _point(300.0))
     assert not slewed and guard.attempts == 0 and "drift_note" not in row and rt.db.logs == []
+
+
+def test_a_lost_follow_is_solved_and_slewed_without_a_drift_number(run):
+    row = {"index": 3, "error": "only 1 of the followed stars were found"}
+    slewed, guard, rt, watcher, row = run(row, _point(miss_px=200.0), index=3)
+    assert slewed and watcher.reset == 1 and "lost the stars" in row["drift_note"]
+    assert guard.events[0]["drift_px"] is None and guard.events[0]["frame"] == 4
 
 
 def test_the_watcher_looks_for_the_stars_near_frame_one_after_a_slew():

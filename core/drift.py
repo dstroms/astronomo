@@ -4,8 +4,10 @@ The Seestar does not hold a field for a 40-frame sequence.  On 2026-12-07 the st
 too far to follow, and 22 of 40 frames would not register (issue 19).  The pointing check corrects the mount once, on
 frame 1; nothing looked at the sky again.
 
-After every frame the per-frame watch (:mod:`core.frame_watch`) already measures how far the stars have moved since
-frame 1.  :func:`follow_drift` acts on that number.  Once it is past ``field_recentre_px``:
+After every frame the per-frame watch (:mod:`core.frame_watch`) measures how far the stars have moved since
+frame 1.  :func:`follow_drift` acts when that distance is past ``field_recentre_px``, and also when the watch
+loses the stars (too few found, or a match that keeps the place but not the light).  A lost follow is the
+case the pixel threshold never sees, because the watch then writes no drift:
 
 1. solve the frame (:func:`core.setup_checks.locate_frame`: the local solver, else the Gaia match), the same way the
    first-frame check does;
@@ -58,13 +60,26 @@ class DriftGuard:
     def slews(self) -> int:
         return sum(1 for e in self.events if e.get("slewed"))
 
+    def lost(self, row: dict[str, Any]) -> bool:
+        """The watch no longer has the frame-1 stars, so a pixel drift was not written or cannot be trusted.
+
+        A measurement error means the stars were not found.  A flux that collapses while the sky does not is
+        the same thing: the peaks that were matched are not those stars (2026-12-09, frame 2 of TZ Cas).
+        """
+        if "error" in row:
+            return True
+        flux, sky = row.get("flux_rel"), row.get("sky_rel")
+        return flux is not None and flux < 0.25 and (sky is None or abs(float(sky) - 1.0) < 0.5)
+
     def due(self, index: int, row: dict[str, Any]) -> bool:
-        """Whether the frame just measured has drifted far enough to act on."""
+        """Whether this frame should be solved and, if it has drifted, the mount slewed back."""
         if self.threshold_px <= 0 or self.attempts >= self.max_recentres or index == 0:
             return False
-        if "error" in row or row.get("dx_px") is None or row.get("dy_px") is None:
-            return False
         if self.last_try is not None and index - self.last_try < self.min_gap_frames:
+            return False
+        if self.lost(row):
+            return True
+        if row.get("dx_px") is None or row.get("dy_px") is None:
             return False
         return math.hypot(row["dx_px"], row["dy_px"]) > self.threshold_px
 
@@ -79,7 +94,10 @@ def follow_drift(rt, state: dict, target: dict, guard: DriftGuard, watcher, row:
         return False
     guard.attempts += 1
     guard.last_try = index
-    drift_px = math.hypot(row["dx_px"], row["dy_px"])
+    drift_px = (
+        math.hypot(row["dx_px"], row["dy_px"])
+        if row.get("dx_px") is not None and row.get("dy_px") is not None else None
+    )
     label = f"Re-centring {guard.attempts}/{guard.max_recentres} after frame {index + 1}"
 
     def say(text: str, level: int = logging.INFO, slewed: bool = False) -> bool:
@@ -88,7 +106,9 @@ def follow_drift(rt, state: dict, target: dict, guard: DriftGuard, watcher, row:
             state["mission_id"], f"{label}: {text}", node="execute_observation", kind="setup_check",
             level=logging.getLevelName(level),
         )
-        guard.events.append({"frame": index + 1, "drift_px": round(drift_px, 1), "slewed": slewed, "detail": text})
+        guard.events.append({
+            "frame": index + 1, "drift_px": None if drift_px is None else round(drift_px, 1), "slewed": slewed, "detail": text,
+        })
         row["drift_note"] = text
         if slewed:
             row["recentred"] = True
@@ -121,7 +141,11 @@ def follow_drift(rt, state: dict, target: dict, guard: DriftGuard, watcher, row:
     except TelescopeError as exc:
         return say(f"the slew failed ({exc}); the field stays where it is.", logging.WARNING)
     watcher.expect_reference()
+    moved = (
+        f"the stars had moved {drift_px:.0f} px since frame 1 and "
+        if drift_px is not None else "the watch lost the stars and "
+    )
     return say(
-        f"the stars had moved {drift_px:.0f} px since frame 1 and the camera was {miss_arcmin:.1f} arcmin from the target; "
+        f"{moved}the camera was {miss_arcmin:.1f} arcmin from the target; "
         f"slewed to RA {point['next_ra_deg']:.4f} deg, Dec {point['next_dec_deg']:.4f} deg.", slewed=True,
     )

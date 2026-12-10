@@ -46,7 +46,9 @@ class FrameWatcher:
     warn_fraction: float = 0.20  # flux change, against the frames so far, that earns a warning
     drift_warn_fraction: float = 0.30  # change against frame 1 that earns a warning, once, when it is crossed
     width_warn_fraction: float = 0.30
-    track_radius_px: float = 8.0  # how far a star may have moved between two frames and still be the same star
+    # On the 2x2 frame. 8 px there is 16 raw px, smaller than the 20 to 40 raw px a frame seen on
+    # 2026-12-07, so a missed bulk shift lost the stars and the drift number was never written.
+    track_radius_px: float = 24.0
     rows: list[dict[str, Any]] = field(default_factory=list)
     _kernel: float = 3.0
     _ref_flux: np.ndarray | None = None
@@ -124,9 +126,16 @@ class FrameWatcher:
         ratio = flux / self._ref_flux
         good = seen & np.isfinite(ratio) & (self._ref_flux > 0)
         median = float(np.median(ratio[good]))
+        sky_rel = float(sky / self._sky0) if self._sky0 else None
+        # A match that keeps the positions but loses the light is not those stars. Leave the search
+        # where it was so the next frame, or a re-centre, is not pulled onto the false peaks.
+        if median < 0.25 and (sky_rel is None or abs(sky_rel - 1.0) < 0.5):
+            raise ValueError(
+                f"the followed stars are at {median:.2f} of their frame-1 flux with the sky unchanged, so the match is not trusted"
+            )
         row["flux_rel"] = median
         row["flux_spread"] = float(1.4826 * np.median(np.abs(ratio[good] - median))) if good.sum() > 2 else None
-        row["sky_rel"] = float(sky / self._sky0) if self._sky0 else None
+        row["sky_rel"] = sky_rel
         row["fwhm_px"] = self._width(image, updated[seen])
         offset = updated[seen] - self._ref_xy[seen]
         row["dx_px"], row["dy_px"] = float(np.median(offset[:, 0])), float(np.median(offset[:, 1]))
