@@ -59,13 +59,15 @@ flowchart LR
 
 ## How a mission runs
 
+The diagram below is the mission. A node that has its own page is linked from the table. The telescope step is labeled **The visit**, the same label as [Telescope control during a visit](architecture/telescope-control.md). In the code that step is `execute_observation`.
+
 ```mermaid
 flowchart TD
     start(["START"]) --> hyp["generate_hypothesis"]
     hyp -- "target has a start time" --> wait["wait_for_visit"]
     hyp --> wx{"check_weather"}
     wait --> wx
-    wx -- "clear" --> obs["execute_observation"]
+    wx -- "clear" --> obs["The visit<br/>execute_observation"]
     wx -- "cloudy or unsafe" --> sl["sleep"]
     sl -- "re-check" --> wx
     sl -- "never clears" --> rel["release"]
@@ -82,7 +84,7 @@ flowchart TD
 | `check_weather`       | Open-Meteo. **Cloud cover > 30 %** (or wind, precipitation, missing data, or — on real hardware — Sun above −12°) → status `SLEEP`.                                              |
 | `sleep`               | Wait, re-check; after `MAX_SLEEP_CYCLES` the mission is `ABORTED` (and still screens, packages and logs whatever it already has).                                                |
 | `release`             | If the weather never clears, the mission keeps a wake time and hands the process back instead of aborting; the scheduler resumes it. |
-| `execute_observation` | `plugin.get_exposure_plan()` + `SeestarController.capture_sequence()` → FITS files.                                                                                              |
+| `execute_observation` | `plugin.get_exposure_plan()` + `SeestarController.capture_sequence()` → FITS files. The Alpaca visit is drawn in [Telescope control during a visit](architecture/telescope-control.md). |
 | `reduce_data`         | `plugin.analyze_frames(fits_paths)` → structured findings.                                                                                                                       |
 | `cross_reference`     | `plugin.cross_reference(findings, catalogs, target)`; catalog outages are recorded, not fatal.                                                                                   |
 | `screen_anomalies`    | `plugin.detect_anomalies()` proposes leads with a significance in sigma; **core** keeps only those at or above `ANOMALY_MIN_SIGMA`, so a plugin cannot talk itself into raising an alarm. |
