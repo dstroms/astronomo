@@ -375,6 +375,38 @@ def measure_pointing(
     return described
 
 
+def locate_frame(
+    settings: Settings, frame_path: str | Path, data: np.ndarray, header, target: dict, catalogs: CatalogClient, *, scene=None,
+) -> dict[str, Any]:
+    """Where this frame points, and where ``target`` falls in it: the local solver first, the Gaia match if there is none.
+
+    The answer is :func:`measure_pointing`'s (``status``, ``next_ra_deg``, ``target_x`` and the rest).  The first-frame
+    pointing check and the mid-sequence re-centre (:mod:`core.drift`) both use it, so they cannot disagree.  The
+    solver, when it finds a solution, writes ``<frame>.wcs`` and its other files beside the frame.
+    """
+    scale = float(header["PIXSCALE"]) if "PIXSCALE" in header else nominal_pixel_scale_arcsec(data.shape)
+    # Search the whole chip, so a star that is on the frame but far from the centre is measured
+    # rather than reported as "no match".
+    ny, nx = data.shape[:2]
+    search_px = 0.5 * float(np.hypot(nx, ny))
+    plate = None
+    try:
+        plate = solve_frame(
+            frame_path, float(header["RA"]), float(header["DEC"]), scale,
+            radius_deg=settings.pointing_solve_radius_deg, timeout_s=settings.pointing_solve_timeout_s,
+        )
+    except (KeyError, TypeError, ValueError):
+        plate = None
+    if plate is not None:
+        return _describe_solution(
+            plate, (int(ny), int(nx)), float(header["RA"]), float(header["DEC"]),
+            float(target["ra_deg"]), float(target["dec_deg"]), settings.pointing_edge_margin_px,
+        )
+    return measure_pointing(
+        data, header, target, catalogs, scene=scene, max_shift_px=search_px, margin_px=settings.pointing_edge_margin_px,
+    )
+
+
 def stamp_solution(path: str | Path, wcs: WCS, target_ra: float, target_dec: float) -> None:
     """Write the solved WCS and the science target's coordinates into a FITS header.
 
@@ -438,28 +470,7 @@ def run_setup_checks(
             add("focus", PASS, text, **focus)
 
     # Pointing ------------------------------------------------------------
-    # Search the whole chip, so a star that is on the frame but far from the centre is measured
-    # rather than reported as "no match".
-    ny, nx = data.shape[:2]
-    search_px = 0.5 * float(np.hypot(nx, ny))
-    plate = None
-    try:
-        plate = solve_frame(
-            frame_path, float(header["RA"]), float(header["DEC"]), scale,
-            radius_deg=settings.pointing_solve_radius_deg, timeout_s=settings.pointing_solve_timeout_s,
-        )
-    except (KeyError, TypeError, ValueError):
-        plate = None
-    if plate is not None:
-        point = _describe_solution(
-            plate, (int(ny), int(nx)), float(header["RA"]), float(header["DEC"]),
-            float(target["ra_deg"]), float(target["dec_deg"]), settings.pointing_edge_margin_px,
-        )
-    else:
-        point = measure_pointing(
-            data, header, target, catalogs, scene=scene, max_shift_px=search_px,
-            margin_px=settings.pointing_edge_margin_px,
-        )
+    point = locate_frame(settings, frame_path, data, header, target, catalogs, scene=scene)
     status_kind = point.get("status")
     if status_kind == "too_few_stars":
         add("pointing (star pattern)", WARN, "Too few stars to check the pointing: not verified.  "

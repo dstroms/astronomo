@@ -296,6 +296,9 @@ class SeestarController:
         self._arm_raised = False
         self.park_calls = 0
         self.stop_check: Callable[[], bool] | None = None
+        self._sequence_target: dict[str, Any] | None = None  # the command of the sequence now running; recentre() moves it
+        self._sequence_filter = ""
+        self._mock_sky: MockSky | None = None
         #: Battery percent, when a test or a transport has one. None: the telescope did not report it.
         self.battery_pct: float | None = None
 
@@ -498,9 +501,29 @@ class SeestarController:
         self.configure(plan)
         if before_exposures is not None:
             before_exposures()
-        if self.mock:
-            return self._capture_mock(target, plan, out, scene, after_frame)
-        return self._capture_real(target, plan, out, after_frame)
+        # The frames' headers are written from this dict, so recentre() changes what later frames say they were commanded to.
+        self._sequence_target = dict(target)
+        self._sequence_filter = str(plan.get("filter", ""))
+        try:
+            if self.mock:
+                return self._capture_mock(self._sequence_target, plan, out, scene, after_frame)
+            return self._capture_real(self._sequence_target, plan, out, after_frame)
+        finally:
+            self._sequence_target, self._mock_sky = None, None
+
+    def recentre(self, ra_deg: float, dec_deg: float) -> None:
+        """Slew to a new command between two exposures of the sequence now running, to put the field back on its target.
+
+        Frames taken afterwards carry the new command in their headers.  Raises :class:`TelescopeError` outside a
+        sequence, or when the mount cannot be moved (the caller decides whether that ends the night).
+        """
+        if self._sequence_target is None:
+            raise TelescopeError("recentre() was called while no sequence was running")
+        moved = {**self._sequence_target, "ra_deg": float(ra_deg), "dec_deg": float(dec_deg)}
+        self.slew_to(moved, self._sequence_filter)
+        self._sequence_target.update(ra_deg=moved["ra_deg"], dec_deg=moved["dec_deg"])
+        if self._mock_sky is not None:
+            self._mock_sky.recentre(moved["ra_deg"], moved["dec_deg"])
 
     # ------------------------------------------------------------------ #
     # Pointing verification (the scope's own plate solver)
@@ -538,7 +561,7 @@ class SeestarController:
         self, target: dict, plan: dict, out: Path, scene: SkyScene | None = None,
         after_frame: Callable[[int, str], None] | None = None,
     ) -> list[str]:
-        sky = MockSky.from_target(target, now=datetime.now(timezone.utc), scene=scene)
+        sky = self._mock_sky = MockSky.from_target(target, now=datetime.now(timezone.utc), scene=scene)
         exposure = float(plan["exposure_s"])
         interval = float(plan.get("interval_s", 0.0))
         paths: list[str] = []

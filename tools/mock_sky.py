@@ -122,6 +122,7 @@ class MockSky:
     pixel_scale: float = SEESTAR_S50_PIXEL_SCALE_ARCSEC
     scene: SkyScene = field(default_factory=SkyScene)
     fwhm_px: float = FWHM_PX  # star width; a larger value simulates a defocused scope
+    shift_px: tuple[float, float] = (0.0, 0.0)  # what slews made after the first one have moved the field by
     _stars: dict[str, np.ndarray] = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------ #
@@ -166,6 +167,22 @@ class MockSky:
 
     def commanded_wcs(self):
         return make_tan_wcs(self.commanded_ra, self.commanded_dec, self.shape, self.pixel_scale)
+
+    def recentre(self, ra_deg: float, dec_deg: float) -> None:
+        """The mount slews to a new command between two exposures: the field moves on the chip the other way.
+
+        The stars are drawn at fixed pixels (the catalogue is built from the command), so a slew has no other
+        effect than this shift; without it a simulated re-centre could not correct a simulated drift.
+
+        Limit: the simulated Gaia query is rebuilt from the frame header's command (``tools.catalogs``), so it moves
+        with the command too.  A solve made after a slew therefore reads the remaining drift as smaller than the watch
+        sees it.  The first re-centre of a sequence is exact; later ones are not a test of the solve.
+        """
+        ny, nx = self.shape
+        old = self.commanded_wcs()
+        x, y = (float(v) for v in np.ravel(old.all_world2pix([ra_deg % 360.0], [dec_deg], 0)))
+        self.shift_px = (self.shift_px[0] - (x - (nx - 1) / 2.0), self.shift_px[1] - (y - (ny - 1) / 2.0))
+        self.commanded_ra, self.commanded_dec = float(ra_deg) % 360.0, float(dec_deg)
 
     # ------------------------------------------------------------------ #
     # Stars
@@ -239,6 +256,7 @@ class MockSky:
 
         mid = start + timedelta(seconds=exposure_s / 2.0)
         ox, oy = self.scene.pointing_offset_px(self, mid)
+        ox, oy = ox + self.shift_px[0], oy + self.shift_px[1]
         transparency = self.scene.transparency(self, mid, frame_index)
 
         s = self.stars()
